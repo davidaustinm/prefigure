@@ -799,6 +799,8 @@ Poset = element poset {
     attribute alignments {text}?,
     attribute labeled {"yes"|"no"}?,
     attribute centered-labels {"yes"|"no"}?,
+    attribute move-intersections {"yes"|"no"}?,
+    attribute show-coordinates {"yes"|"no"}?,
     attribute node-size {text}?,
     attribute node-style {text}?,
     attribute node-stroke {text}?,

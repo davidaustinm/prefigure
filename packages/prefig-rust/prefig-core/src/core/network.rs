@@ -1041,9 +1041,32 @@ pub fn poset(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Op
             ];
         }
     }
+    // A degenerate (single row or column) bbox gets some room around it.
+    if bbox[2] == bbox[0] {
+        bbox[0] -= 0.5;
+        bbox[2] += 0.5;
+    }
+    if bbox[3] == bbox[1] {
+        bbox[1] -= 0.5;
+        bbox[3] += 0.5;
+    }
+
+    // Nudge nodes sitting on an edge that passes through their level.
+    if element.borrow().get_or("move-intersections", "yes") == "yes" {
+        let diag_bbox = diagram.bbox();
+        let ll = diagram.transform([diag_bbox[0], diag_bbox[1]]);
+        let ur = diagram.transform([diag_bbox[2], diag_bbox[3]]);
+        let x_scale = (ur[0] - ll[0]) / (bbox[2] - bbox[0]);
+        intersection_check(&poset_covers, &mut nodes, &bbox, x_scale);
+    }
 
     // Everything is drawn inside a synthesized <coordinates> system.
     let coords_el = xml::new_element("coordinates");
+    if element.borrow().get_or("show-coordinates", "no") == "yes" {
+        let show_coords = xml::sub_element(&coords_el, "grid-axes");
+        show_coords.borrow_mut().set("h-frame", "bottom");
+        show_coords.borrow_mut().set("v-frame", "left");
+    }
     coords_el.borrow_mut().set(
         "bbox",
         &format!(
@@ -1173,6 +1196,125 @@ pub fn poset(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Op
     }
 
     crate::core::coordinates::coordinates(&coords_el, diagram, parent, outline_group);
+}
+
+/// Port of network.py's intersection_check(): when an edge passes through a
+/// level (horizontal line of nodes) other than its endpoints' and comes within
+/// 5 user units of a node there, move that node toward the larger gap beside it.
+/// Python recurses after every level that moved a node, giving up once
+/// count > 20; that is at most 21 passes.
+fn intersection_check(
+    poset_covers: &[(String, Vec<String>)],
+    nodes: &mut IndexMap<String, PosetNode>,
+    bbox: &[f64; 4],
+    x_scale: f64,
+) {
+    for _ in 0..=20 {
+        if !intersection_pass(poset_covers, nodes, bbox, x_scale) {
+            return;
+        }
+    }
+}
+
+/// One pass of intersection_check(); returns true if a node was moved.
+fn intersection_pass(
+    poset_covers: &[(String, Vec<String>)],
+    nodes: &mut IndexMap<String, PosetNode>,
+    bbox: &[f64; 4],
+    x_scale: f64,
+) -> bool {
+    let coord = |n: &PosetNode| n.coordinates.unwrap_or([0.0, 0.0]);
+
+    // distinct y-coordinates of the nodes, sorted: one per level
+    let mut y_coords: Vec<f64> = nodes.values().map(|n| coord(n)[1]).collect();
+    y_coords.sort_by(f64::total_cmp);
+    y_coords.dedup();
+    let y_index = |y: f64| y_coords.iter().position(|&v| v == y).unwrap_or(0);
+
+    // node names grouped by level, in node-table order
+    let mut nodes_y: Vec<Vec<String>> = vec![Vec::new(); y_coords.len()];
+    for (name, node) in nodes.iter() {
+        nodes_y[y_index(coord(node)[1])].push(name.clone());
+    }
+
+    // where each edge crosses the levels strictly between its endpoints
+    let mut intersections: Vec<Vec<f64>> = vec![Vec::new(); y_coords.len()];
+    for (key, covers) in poset_covers {
+        let Some(lower) = nodes.get(key).map(coord) else {
+            continue;
+        };
+        for upper in covers {
+            let Some(upper) = nodes.get(upper).map(coord) else {
+                continue;
+            };
+            let (a, b) = (y_index(lower[1]), y_index(upper[1]));
+            let (lo, hi) = (a.min(b), a.max(b));
+            if hi - lo <= 1 {
+                continue;
+            }
+            let slope = (upper[0] - lower[0]) / (upper[1] - lower[1]);
+            for idx in lo + 1..hi {
+                intersections[idx].push(lower[0] + slope * (y_coords[idx] - lower[1]));
+            }
+        }
+    }
+
+    for (level, x_ints) in intersections.iter_mut().enumerate() {
+        if x_ints.is_empty() {
+            continue;
+        }
+        x_ints.sort_by(f64::total_cmp);
+        x_ints.dedup();
+        let mut node_moved = false;
+        for name in &nodes_y[level] {
+            // Python tests every crossing against the node's x from before
+            // any move, but measures gaps from its current x.
+            let node_x = coord(&nodes[name])[0];
+            for (index, &x) in x_ints.iter().enumerate() {
+                if (x_scale * (node_x - x)).abs() >= 5.0 {
+                    continue;
+                }
+                node_moved = true;
+                let current = coord(&nodes[name]);
+                // obstacles: the other crossings and the level's other nodes
+                let mut x_values: Vec<f64> = x_ints
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| *i != index)
+                    .map(|(_, &v)| v)
+                    .collect();
+                for other in &nodes_y[level] {
+                    if other != name {
+                        x_values.push(coord(&nodes[other])[0]);
+                    }
+                }
+                let diffs: Vec<f64> = x_values.iter().map(|v| current[0] - v).collect();
+                // nearest obstacle on each side, else the bbox edge
+                let left_dist = diffs
+                    .iter()
+                    .copied()
+                    .filter(|d| *d > 0.0)
+                    .reduce(f64::min)
+                    .unwrap_or(current[0] - bbox[0]);
+                let right_dist = diffs
+                    .iter()
+                    .copied()
+                    .filter(|d| *d < 0.0)
+                    .reduce(f64::max)
+                    .unwrap_or(current[0] - bbox[2]);
+                let new_x = if left_dist >= right_dist.abs() {
+                    current[0] - left_dist / 2.0
+                } else {
+                    current[0] - right_dist / 2.0
+                };
+                nodes.get_mut(name).unwrap().coordinates = Some([new_x, current[1]]);
+            }
+        }
+        if node_moved {
+            return true;
+        }
+    }
+    false
 }
 
 /// Run the requested layout algorithm and normalize the positions, returning

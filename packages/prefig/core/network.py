@@ -802,8 +802,30 @@ def poset(element, diagram, parent, outline_group):
                 min(bbox[1], location[1]),
                 max(bbox[2], location[0]),
                 max(bbox[3], location[1])]
+    if bbox[2] == bbox[0]:
+        bbox[0] -= 0.5
+        bbox[2] += 0.5
+    if bbox[3] == bbox[1]:
+        bbox[1] -= 0.5
+        bbox[3] += 0.5
+
+    # We now have all the data about the poset and are ready
+    # to begin laying out the graphical components.  We first
+    # check for intersections of edges with nodes and move the
+    # nodes if needed
+
+    if element.get('move-intersections', 'yes') == 'yes':
+        diag_bbox = diagram.bbox()
+        ll = diagram.transform(diag_bbox[:2])
+        ur = diagram.transform(diag_bbox[2:])
+        x_scale = (ur[0]-ll[0])/(bbox[2]-bbox[0])
+        intersection_check(poset_struct, nodes, bbox, x_scale)
 
     coords_el = ET.Element('coordinates')
+    if element.get('show-coordinates', 'no') == 'yes':
+        show_coords = ET.SubElement(coords_el, 'grid-axes')
+        show_coords.set('h-frame', 'bottom')
+        show_coords.set('v-frame', 'left')
     bbox_str = f"({bbox[0]}, {bbox[1]}, {bbox[2]}, {bbox[3]})"
     coords_el.set('bbox', bbox_str)
     group = ET.SubElement(coords_el, 'group')
@@ -910,6 +932,95 @@ def poset(element, diagram, parent, outline_group):
                 diagram.register_source_data(point_el, 'p', node.coordinates)
 
     coordinates.coordinates(coords_el, diagram, parent, outline_group)
+
+def intersection_check(poset, nodes, bbox, x_scale, count=0):
+    # We may need to perform this several times but we'll cap
+    # the number of times if there are too many intersections
+    if count > 20:
+        return
+    # first we assemble all the y-coordinates of the nodes
+    y_coords = list(set([node.coordinates[1] for node in nodes.values()]))
+    y_coords.sort()
+
+    y_indices = {y:index for index, y in enumerate(y_coords)}
+    nodes_y = {}
+    # group nodes by the index of their y-coordinate
+    for node in nodes.values():
+        node_y_index = y_indices[node.coordinates[1]]
+        list_y = nodes_y.get(node_y_index, [])
+        list_y.append(node)
+        nodes_y[node_y_index] = list_y
+
+    # now we will examine the edges and determine intersections
+    # of edges with horizontal lines containing nodes
+    intersections = {}
+    for key, value in poset.items():
+        lower_coords = nodes[key].coordinates
+        lower_x, lower_y = lower_coords
+        for upper in value:
+            upper_coords = nodes[upper].coordinates
+            upper_x, upper_y = upper_coords
+            lower_index = y_indices[lower_y]
+            upper_index = y_indices[upper_y]
+            lower_index, upper_index = (
+                min(lower_index, upper_index),
+                max(lower_index, upper_index)
+            )
+            if upper_index - lower_index <= 1:
+                continue
+            for y_index in range(lower_index+1, upper_index):
+                y = y_coords[y_index]
+                slope = (upper_x-lower_x)/(upper_y-lower_y)
+                x_intersect = lower_x + slope*(y-lower_y)
+                int_y = intersections.get(y_index, [])
+                int_y.append(x_intersect)
+                intersections[y_index] = int_y
+
+    keys =  list(intersections.keys())
+    keys.sort()
+    node_moved = False
+    for key in keys:
+        y = y_coords[key]
+        x_ints = list(set(intersections[key]))
+        x_ints.sort()
+        for node in nodes_y[key]:
+            node_x = node.coordinates[0]
+            for index, x in enumerate(x_ints):
+                if abs(x_scale*(node_x - x)) < 5:
+                    # we need to move this node
+                    node_moved = True
+                    x_values = x_ints[:index] + x_ints[index+1:]
+                    for other_node in nodes_y[key]:
+                        if other_node == node:
+                            continue
+                        x_values.append(other_node.coordinates[0])
+                    x_values.sort()
+                    x_values = np.array(x_values)
+                    # find the side with the greatest space
+                    diffs = node.coordinates[0] - x_values
+                    left = diffs[diffs>0]
+                    if len(left) == 0:
+                        left_dist = node.coordinates[0] - bbox[0]
+                    else:
+                        left_dist = left[-1]
+                    right = diffs[diffs<0]
+                    if len(right) == 0:
+                        right_dist = node.coordinates[0] - bbox[2]
+                    else:
+                        right_dist = right[0]
+                    if left_dist >= abs(right_dist):
+                        new_x = node.coordinates[0] - left_dist/2
+                    else:
+                        new_x = node.coordinates[0] - right_dist/2
+                    node.coordinates = (new_x, node.coordinates[1])
+
+        if node_moved:
+            intersection_check(poset,
+                               nodes,
+                               bbox,
+                               x_scale,
+                               count=count+1)
+            return
 
 def network_node(element, diagram, parent, outline_group):
     node = ET.SubElement(parent, 'node')

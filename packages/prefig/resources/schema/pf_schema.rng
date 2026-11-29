@@ -2064,6 +2064,22 @@
         </attribute>
       </optional>
       <optional>
+        <attribute name="move-intersections">
+          <choice>
+            <value>yes</value>
+            <value>no</value>
+          </choice>
+        </attribute>
+      </optional>
+      <optional>
+        <attribute name="show-coordinates">
+          <choice>
+            <value>yes</value>
+            <value>no</value>
+          </choice>
+        </attribute>
+      </optional>
+      <optional>
         <attribute name="node-size"/>
       </optional>
       <optional>
