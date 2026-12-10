@@ -26,6 +26,23 @@ pub fn epub_clean(s: &str) -> String {
         .collect()
 }
 
+/// Python's str() of a tuple, e.g. "((0, 0), 2)", so that the definition
+/// "var=..." built from it evaluates back to the same value.
+fn py_tuple_str(v: &Value) -> String {
+    match v {
+        Value::Array(items) => {
+            let parts: Vec<String> = items.iter().map(py_tuple_str).collect();
+            if parts.len() == 1 {
+                format!("({},)", parts[0])
+            } else {
+                format!("({})", parts.join(", "))
+            }
+        }
+        Value::Str(s) => format!("'{s}'"),
+        other => other.to_py_str(),
+    }
+}
+
 pub fn repeat(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
     let Some(parameter) = element.borrow().get("parameter") else {
         log::error!("Unable to parse parameter in <repeat>");
@@ -94,17 +111,22 @@ pub fn repeat(element: &El, diagram: &mut Diagram, parent: &El, outline_group: O
 
     for (num, k) in iterator.iter().enumerate() {
         let k_str = match k {
-            Value::Array(_) => {
-                // Python: "(" + pt2long_str(k, spacer=",") + ",)" over ALL
+            Value::Array(_) => match k.as_vec_f64() {
+                // A numeric vector is a numpy array in Python:
+                // "(" + pt2long_str(k, spacer=",") + ",)" over ALL
                 // components, whatever the length
-                let v = k.as_vec_f64().unwrap_or_default();
-                let joined = v
-                    .iter()
-                    .map(|c| format!("{c:.4}"))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!("({joined},)")
-            }
+                Ok(v) => {
+                    let joined = v
+                        .iter()
+                        .map(|c| format!("{c:.4}"))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    format!("({joined},)")
+                }
+                // Anything nested, like ((0,0),2), is a plain tuple in
+                // Python and goes through str(k)
+                Err(_) => py_tuple_str(k),
+            },
             Value::Num(n) => py_str(*n),
             other => other.to_py_str(),
         };
