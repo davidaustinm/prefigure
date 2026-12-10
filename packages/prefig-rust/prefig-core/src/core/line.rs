@@ -174,6 +174,28 @@ pub fn line(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opt
             None => return, // the line doesn't hit the bounding box
         }
     } else {
+        // extent=(t1,t2) keeps the part of the segment from p1 + t1*(p2-p1)
+        // to p1 + t2*(p2-p1); values outside [0,1] extend it
+        let mut p1 = p1;
+        let mut p2 = p2;
+        let extent_attr = element.borrow().get("extent");
+        if let Some(attr) = extent_attr {
+            let extent = diagram
+                .ctx
+                .valid_eval(&attr)
+                .ok()
+                .and_then(|v| v.as_vec_f64().ok())
+                .filter(|v| v.len() == 2);
+            let Some(t) = extent else {
+                log::error!("Error in <line> parsing extent={attr}");
+                return;
+            };
+            let diff = [p2[0] - p1[0], p2[1] - p1[1]];
+            (p1, p2) = (
+                [p1[0] + t[0] * diff[0], p1[1] + t[0] * diff[1]],
+                [p1[0] + t[1] * diff[0], p1[1] + t[1] * diff[1]],
+            );
+        }
         let offsets_attr = element.borrow().get("endpoint-offsets");
         if let Some(attr) = offsets_attr {
             match diagram

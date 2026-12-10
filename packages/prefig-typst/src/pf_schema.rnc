@@ -638,6 +638,7 @@ Line = element line {
     attribute endpoints {text}?,
     attribute p1 {text}?,
     attribute p2 {text}?,
+    attribute extent {text}?,
     attribute endpoint-offsets {text}?,
     attribute tactile-endpoint-offsets {text}?,
     attribute infinite {"yes"|"no"}?,
