@@ -104,9 +104,29 @@ const NAMES: &[&str] = &[
     "filter",
     "proj_2d",
     "line_intersection",
+    "line_line",
     "intersect",
     "solve",
     "delta",
+    // math_utilities: plane geometry
+    "perp_bisector",
+    "perp_through",
+    "parallel_through",
+    "median",
+    "foot",
+    "altitude",
+    "angle_bisector",
+    "ex_angle_bisector",
+    "centroid",
+    "circumcenter",
+    "orthocenter",
+    "incenter",
+    "excenter",
+    "inradius",
+    "circumradius",
+    "exradius",
+    "line_circle",
+    "circle_circle",
 ];
 
 pub fn is_builtin(name: &str) -> bool {
@@ -250,14 +270,33 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
             arity(name, args, 1)?;
             Ok(Value::Num(norm(&args[0].as_vec_f64()?)))
         }
+        // distance(p, q) between two points, or distance(p, L) from the
+        // point p to the line L, given by two points on it
         "distance" => {
             arity(name, args, 2)?;
-            let (p, q) = (args[0].as_vec_f64()?, args[1].as_vec_f64()?);
-            if p.len() != q.len() {
-                return Err(err("distance(): points have different dimensions"));
+            let p = args[0].as_vec_f64()?;
+            let diff_to = |q: &[f64]| -> Result<Vec<f64>, EvalError> {
+                if p.len() != q.len() {
+                    return Err(err("distance(): points have different dimensions"));
+                }
+                Ok(p.iter().zip(q).map(|(a, b)| a - b).collect())
+            };
+            if args[1].rank() == 2 {
+                let line = items(name, &args[1], 2, "a point or a line given by two points")?;
+                let (a, b) = (line[0].as_vec_f64()?, line[1].as_vec_f64()?);
+                let v: Vec<f64> = b.iter().zip(&a).map(|(x, y)| x - y).collect();
+                let vv: f64 = v.iter().map(|x| x * x).sum();
+                let pa = diff_to(&a)?;
+                if vv == 0.0 {
+                    // the two points of L coincide
+                    return Ok(Value::Num(norm(&pa)));
+                }
+                // f = a + dot(p - a, v) / vv * v, then |p - f|
+                let t = pa.iter().zip(&v).map(|(x, y)| x * y).sum::<f64>() / vv;
+                let f: Vec<f64> = a.iter().zip(&v).map(|(x, y)| x + t * y).collect();
+                return Ok(Value::Num(norm(&diff_to(&f)?)));
             }
-            let diff: Vec<f64> = p.iter().zip(&q).map(|(a, b)| a - b).collect();
-            Ok(Value::Num(norm(&diff)))
+            Ok(Value::Num(norm(&diff_to(&args[1].as_vec_f64()?)?)))
         }
         "normalize" => {
             arity(name, args, 1)?;
@@ -445,6 +484,13 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
             arity(name, args, 1)?;
             line_intersection(&args[0], ctx)
         }
+        // line_line is another name for it, matching line_circle and
+        // circle_circle; it also takes the lines separately: line_line(L1, L2)
+        "line_line" => match args {
+            [lines] => line_intersection(lines, ctx),
+            [l1, l2] => line_intersection(&Value::Array(vec![l1.clone(), l2.clone()]), ctx),
+            _ => Err(err(format!("line_line() takes 1 or 2 arguments, got {}", args.len()))),
+        },
         // intersect(f, seed[, interval]): a zero of f (or intersection of two
         // graphs / two lines) near seed. solve(f, y, seed) = intersect(f-y).
         "intersect" => intersect(args, ctx),
@@ -485,6 +531,101 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
                 .collect();
             Ok(Value::Array(selected))
         }
+        // Plane geometry (math_utilities.py). A line is two points on it, a
+        // circle is (center, radius), and a triangle T = (p, q, r) is worked
+        // on at its first vertex p.
+        // perp_bisector(p, q) or perp_bisector(L) with L = (p, q)
+        "perp_bisector" => {
+            let [p, q] = match args {
+                [segment] => line2(name, segment)?,
+                [p, q] => [pt(name, p)?, pt(name, q)?],
+                _ => {
+                    return Err(err(format!(
+                        "perp_bisector() takes 1 or 2 arguments, got {}",
+                        args.len()
+                    )))
+                }
+            };
+            Ok(line_value(perp_bisector(p, q)))
+        }
+        // perp_through and parallel_through take p and the line qr as
+        // f(p, (q, r)), f(p, q, r), or f(T) for a triangle T = (p, q, r)
+        "perp_through" => Ok(line_value(perp_through(point_and_line(name, args)?))),
+        // line through p parallel to qr: the same length and direction as
+        // the segment qr, with p its midpoint
+        "parallel_through" => {
+            let [p, q, r] = point_and_line(name, args)?;
+            let half = scale(0.5, sub(r, q));
+            Ok(line_value([sub(p, half), add(p, half)]))
+        }
+        "median" => {
+            arity(name, args, 1)?;
+            let [p, q, r] = triangle(name, &args[0])?;
+            Ok(line_value([p, midpoint2(q, r)]))
+        }
+        "foot" => {
+            arity(name, args, 1)?;
+            Ok(pt_value(foot(triangle(name, &args[0])?)))
+        }
+        "altitude" => {
+            arity(name, args, 1)?;
+            let t = triangle(name, &args[0])?;
+            Ok(line_value([t[0], foot(t)]))
+        }
+        "angle_bisector" => {
+            arity(name, args, 1)?;
+            Ok(line_value(angle_bisector(triangle(name, &args[0])?)))
+        }
+        "ex_angle_bisector" => {
+            arity(name, args, 1)?;
+            Ok(line_value(ex_angle_bisector(triangle(name, &args[0])?)))
+        }
+        "centroid" => {
+            arity(name, args, 1)?;
+            let [p, q, r] = triangle(name, &args[0])?;
+            // (p + q + r) / 3
+            let s = add(add(p, q), r);
+            Ok(pt_value([s[0] / 3.0, s[1] / 3.0]))
+        }
+        "circumcenter" | "orthocenter" | "incenter" | "excenter" => {
+            arity(name, args, 1)?;
+            Ok(pt_value(triangle_center(name, triangle(name, &args[0])?, ctx)))
+        }
+        // distance from the incenter to the side pq, so a circle with this
+        // center and radius touches the sides
+        "inradius" => {
+            arity(name, args, 1)?;
+            let [p, q, r] = triangle(name, &args[0])?;
+            let c = triangle_center("incenter", [p, q, r], ctx);
+            Ok(Value::Num(norm(&sub(c, foot([c, p, q])))))
+        }
+        // radius of the excircle opposite p: the distance from the excenter
+        // to the side qr, which the excircle touches
+        "exradius" => {
+            arity(name, args, 1)?;
+            let [p, q, r] = triangle(name, &args[0])?;
+            let c = triangle_center("excenter", [p, q, r], ctx);
+            Ok(Value::Num(norm(&sub(c, foot([c, q, r])))))
+        }
+        // distance from the circumcenter to the vertex p
+        "circumradius" => {
+            arity(name, args, 1)?;
+            let [p, q, r] = triangle(name, &args[0])?;
+            let c = triangle_center("circumcenter", [p, q, r], ctx);
+            Ok(Value::Num(norm(&sub(c, p))))
+        }
+        "line_circle" => {
+            arity(name, args, 2)?;
+            let line = line2(name, &args[0])?;
+            let c = circle(name, &args[1])?;
+            Ok(points_value(line_circle(line, c)))
+        }
+        "circle_circle" => {
+            arity(name, args, 2)?;
+            let c1 = circle(name, &args[0])?;
+            let c2 = circle(name, &args[1])?;
+            Ok(points_value(circle_circle(c1, c2)))
+        }
         _ => Err(err(format!("Unknown function in evaluation: {name}"))),
     }
 }
@@ -502,23 +643,229 @@ fn line_intersection(lines: &Value, ctx: &mut ExpressionContext) -> Result<Value
     let p2 = l0[1].as_vec_f64()?;
     let q1 = l1[0].as_vec_f64()?;
     let q2 = l1[1].as_vec_f64()?;
+    let meet = intersect_lines(
+        [[p1[0], p1[1]], [p2[0], p2[1]]],
+        [[q1[0], q1[1]], [q2[0], q2[1]]],
+        ctx,
+    );
+    Ok(pt_value(meet))
+}
 
-    let diff = [p2[0] - p1[0], p2[1] - p1[1]];
-    let normal = [-diff[1], diff[0]];
-    let v = [q2[0] - q1[0], q2[1] - q1[1]];
-    let denom = normal[0] * v[0] + normal[1] * v[1];
+// ---- plane geometry (math_utilities.py) ----
+// Each function repeats the arithmetic of its Python counterpart operation
+// for operation, so the two versions agree to the last bit or close to it.
+
+type P2 = [f64; 2];
+
+fn add(a: P2, b: P2) -> P2 {
+    [a[0] + b[0], a[1] + b[1]]
+}
+
+fn sub(a: P2, b: P2) -> P2 {
+    [a[0] - b[0], a[1] - b[1]]
+}
+
+fn scale(s: f64, a: P2) -> P2 {
+    [s * a[0], s * a[1]]
+}
+
+fn dot2(a: P2, b: P2) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+
+/// a rotated by 90 degrees
+fn perp(a: P2) -> P2 {
+    [-a[1], a[0]]
+}
+
+/// math_utilities.normalize: 1/length(u) * u
+fn unit(a: P2) -> P2 {
+    scale(1.0 / norm(&a), a)
+}
+
+/// math_utilities.midpoint: 0.5*(u + v)
+fn midpoint2(a: P2, b: P2) -> P2 {
+    scale(0.5, add(a, b))
+}
+
+fn pt(name: &str, v: &Value) -> Result<P2, EvalError> {
+    match v.as_vec_f64()?.as_slice() {
+        [x, y] => Ok([*x, *y]),
+        _ => Err(err(format!("{name}(): expected a 2D point, found {v:?}"))),
+    }
+}
+
+fn items<'a>(name: &str, v: &'a Value, n: usize, what: &str) -> Result<&'a [Value], EvalError> {
+    match v {
+        Value::Array(xs) if xs.len() == n => Ok(xs.as_slice()),
+        _ => Err(err(format!("{name}(): expected {what}, found {v:?}"))),
+    }
+}
+
+/// a triangle (p, q, r)
+fn triangle(name: &str, v: &Value) -> Result<[P2; 3], EvalError> {
+    let xs = items(name, v, 3, "a triangle of three points")?;
+    Ok([pt(name, &xs[0])?, pt(name, &xs[1])?, pt(name, &xs[2])?])
+}
+
+/// a point p and a line qr, given as (p, (q, r)), (p, q, r), or a
+/// triangle (p, q, r)
+fn point_and_line(name: &str, args: &[Value]) -> Result<[P2; 3], EvalError> {
+    match args {
+        [t] => triangle(name, t),
+        [p, line] => {
+            let [q, r] = line2(name, line)?;
+            Ok([pt(name, p)?, q, r])
+        }
+        [p, q, r] => Ok([pt(name, p)?, pt(name, q)?, pt(name, r)?]),
+        _ => Err(err(format!("{name}() takes 1 to 3 arguments, got {}", args.len()))),
+    }
+}
+
+/// a line given by two points on it
+fn line2(name: &str, v: &Value) -> Result<[P2; 2], EvalError> {
+    let xs = items(name, v, 2, "a line given by two points")?;
+    Ok([pt(name, &xs[0])?, pt(name, &xs[1])?])
+}
+
+/// a circle (center, radius)
+fn circle(name: &str, v: &Value) -> Result<(P2, f64), EvalError> {
+    let xs = items(name, v, 2, "a circle (center, radius)")?;
+    Ok((pt(name, &xs[0])?, xs[1].as_num()?))
+}
+
+fn pt_value(p: P2) -> Value {
+    Value::Array(vec![Value::Num(p[0]), Value::Num(p[1])])
+}
+
+fn line_value(l: [P2; 2]) -> Value {
+    Value::Array(vec![pt_value(l[0]), pt_value(l[1])])
+}
+
+fn points_value(points: Vec<P2>) -> Value {
+    Value::Array(points.into_iter().map(pt_value).collect())
+}
+
+/// Where two lines meet; the bbox center when they are parallel, as in
+/// math_utilities.line_intersection.
+fn intersect_lines(l0: [P2; 2], l1: [P2; 2], ctx: &ExpressionContext) -> P2 {
+    let [p1, p2] = l0;
+    let [q1, q2] = l1;
+    let normal = perp(sub(p2, p1));
+    let v = sub(q2, q1);
+    let denom = dot2(normal, v);
     if denom.abs() < 1e-10 {
         let bbox = ctx.env_bbox.unwrap_or([0.0, 0.0, 0.0, 0.0]);
-        return Ok(Value::Array(vec![
-            Value::Num((bbox[0] + bbox[2]) / 2.0),
-            Value::Num((bbox[1] + bbox[3]) / 2.0),
-        ]));
+        return [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
     }
-    let t = (normal[0] * (q1[0] - p1[0]) + normal[1] * (q1[1] - p1[1])) / denom;
-    Ok(Value::Array(vec![
-        Value::Num(q1[0] - t * v[0]),
-        Value::Num(q1[1] - t * v[1]),
-    ]))
+    let t = dot2(normal, sub(q1, p1)) / denom;
+    sub(q1, scale(t, v))
+}
+
+/// circumcenter, orthocenter, incenter or excenter (opposite p) of a triangle
+fn triangle_center(which: &str, [p, q, r]: [P2; 3], ctx: &ExpressionContext) -> P2 {
+    let (l1, l2) = match which {
+        "circumcenter" => (perp_bisector(p, q), perp_bisector(q, r)),
+        "orthocenter" => (perp_through([p, q, r]), perp_through([q, r, p])),
+        "incenter" => (angle_bisector([p, q, r]), angle_bisector([q, r, p])),
+        // the excircle opposite p, tangent to the side qr
+        _ => (angle_bisector([p, q, r]), ex_angle_bisector([q, r, p])),
+    };
+    intersect_lines(l1, l2, ctx)
+}
+
+/// perpendicular bisector of the segment pq: from one unit on one side of pq
+/// to one unit on the other, centered on the midpoint
+fn perp_bisector(p: P2, q: P2) -> [P2; 2] {
+    let m = midpoint2(p, q);
+    let n = unit(perp(sub(q, p)));
+    [sub(m, n), add(m, n)]
+}
+
+/// line through p perpendicular to the line qr, from p to its foot on qr
+/// (extended if needed); for a triangle this is the altitude from p
+fn perp_through([p, q, r]: [P2; 3]) -> [P2; 2] {
+    let f = foot([p, q, r]);
+    if norm(&sub(p, f)) < 1e-10 {
+        // p is on the line qr: go one unit to one side instead
+        return [p, add(p, unit(perp(sub(r, q))))];
+    }
+    [p, f]
+}
+
+/// foot of the perpendicular from p to the line qr
+fn foot([p, q, r]: [P2; 3]) -> P2 {
+    let v = sub(r, q);
+    add(q, scale(dot2(sub(p, q), v) / dot2(v, v), v))
+}
+
+/// bisector of the angle at p: the segment from p to the side qr, which it
+/// divides in the ratio |pq| : |pr|
+fn angle_bisector([p, q, r]: [P2; 3]) -> [P2; 2] {
+    let a = norm(&sub(p, q));
+    let b = norm(&sub(p, r));
+    [p, add(q, scale(a / (a + b), sub(r, q)))]
+}
+
+/// external bisector of the angle at p, perpendicular to angle_bisector
+fn ex_angle_bisector([p, q, r]: [P2; 3]) -> [P2; 2] {
+    let u = unit(sub(q, p));
+    let mut d = sub(u, unit(sub(r, p)));
+    if norm(&d) < 1e-10 {
+        // q and r are on the same ray from p
+        d = perp(u);
+    }
+    [p, add(p, unit(d))]
+}
+
+/// Points where a line meets a circle, in order along the line from its
+/// first point; empty if they don't meet, the touching point twice if tangent.
+fn line_circle([p1, p2]: [P2; 2], (center, radius): (P2, f64)) -> Vec<P2> {
+    let v = sub(p2, p1);
+    let w = sub(p1, center);
+    let a = dot2(v, v);
+    let b = 2.0 * dot2(v, w);
+    let c = dot2(w, w) - radius * radius;
+    let mut disc = b * b - 4.0 * a * c;
+    if disc < 0.0 {
+        if disc > -1e-10 * (b * b).max((4.0 * a * c).abs()).max(1e-300) {
+            disc = 0.0; // tangent, up to rounding
+        } else {
+            log::warn!("line_circle: the line and circle do not intersect");
+            return Vec::new();
+        }
+    }
+    let s = disc.sqrt();
+    let t1 = (-b - s) / (2.0 * a);
+    let t2 = (-b + s) / (2.0 * a);
+    vec![add(p1, scale(t1, v)), add(p1, scale(t2, v))]
+}
+
+/// Points where two circles meet; empty if they don't meet, the touching
+/// point twice if tangent. Looking from the first center toward the second,
+/// the right-hand point is first.
+fn circle_circle((c1, r1): (P2, f64), (c2, r2): (P2, f64)) -> Vec<P2> {
+    let d = norm(&sub(c1, c2));
+    if d < 1e-10 {
+        log::warn!("circle_circle: the circles are concentric");
+        return Vec::new();
+    }
+    let diff = sub(c2, c1);
+    let u = [diff[0] / d, diff[1] / d];
+    let n = perp(u);
+    let x = (r1 * r1 - r2 * r2 + d * d) / (2.0 * d);
+    let mut y_sq = r1 * r1 - x * x;
+    if y_sq < 0.0 {
+        if y_sq > -1e-10 * r1 * r1 {
+            y_sq = 0.0; // tangent, up to rounding
+        } else {
+            log::warn!("circle_circle: the circles do not intersect");
+            return Vec::new();
+        }
+    }
+    let y = y_sq.sqrt();
+    let base = add(c1, scale(x, u));
+    vec![sub(base, scale(y, n)), add(base, scale(y, n))]
 }
 
 /// math_utilities.intersect: dispatch the various call shapes to the

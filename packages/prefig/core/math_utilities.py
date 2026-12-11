@@ -32,7 +32,20 @@ def dot(u, v):
     return np.dot(np.array(u), np.array(v))
 
 def distance(p, q):
-    return length(np.array(p) - np.array(q))
+    # distance(p, q) between two points, or distance(p, L) from the
+    # point p to the line L, given by two points on it
+    p = np.array(p)
+    q = np.array(q)
+    if q.ndim == 2:
+        a, b = q[0], q[1]
+        v = b - a
+        vv = dot(v, v)
+        if vv == 0:
+            # the two points of L coincide
+            return length(p - a)
+        f = a + dot(p - a, v) / vv * v
+        return length(p - f)
+    return length(p - q)
 
 def length(u):
     return np.linalg.norm(np.array(u))
@@ -167,6 +180,206 @@ def line_intersection(lines):
         return np.array([(bbox[0]+bbox[2])/2, (bbox[1]+bbox[3])/2])
     t = dot(normal, q1-p1) / denom
     return q1 - t*v
+
+# line_line is another name for line_intersection, matching
+# line_circle and circle_circle below.  It takes the two lines either
+# separately, line_line(L1, L2), or as a pair, line_line((L1, L2))
+def line_line(*lines):
+    if len(lines) not in (1, 2):
+        raise TypeError(f"line_line() takes 1 or 2 arguments, got {len(lines)}")
+    if len(lines) == 1:
+        lines = lines[0]
+    return line_intersection(lines)
+
+# Plane geometry.
+#   A line is an array of two points on it, so it can be used directly
+#     as the endpoints of a <line>.
+#   A circle is (center, radius).
+#   A triangle T is its three vertices (p, q, r).  Triangle functions work
+#     at the first vertex p, so roll(T) moves on to the next vertex.
+# Every name defined in this module is available to authors, so these
+# functions avoid private helpers.
+
+def perp_bisector(*args):
+    # perpendicular bisector of the segment pq, given as perp_bisector(p, q)
+    # or perp_bisector(L) with L = (p, q): from one unit on one side of pq
+    # to one unit on the other, centered on the midpoint, so that
+    # extent=(0.5-s, 0.5+s) on a <line> reaches s units each way
+    if len(args) == 1:
+        if np.array(args[0]).ndim != 2:
+            raise TypeError("perp_bisector() expects a segment given by two points")
+        p, q = args[0]
+    elif len(args) == 2:
+        p, q = args
+    else:
+        raise TypeError(f"perp_bisector() takes 1 or 2 arguments, got {len(args)}")
+    p, q = np.array(p, dtype=float), np.array(q, dtype=float)
+    m = midpoint(p, q)
+    v = q - p
+    n = normalize(np.array([-v[1], v[0]]))
+    return np.array([m - n, m + n])
+
+# perp_through and parallel_through take a point p and a line through
+# q and r in any of these forms: f(p, (q, r)), f(p, q, r), or f(T) for a
+# triangle T = (p, q, r)
+
+def perp_through(*args):
+    # line through p perpendicular to the line qr, from p to its foot on
+    # qr (extended if needed); for a triangle this is the altitude from p
+    if len(args) == 1:
+        p, q, r = args[0]
+    elif len(args) == 2:
+        if np.array(args[1]).ndim != 2:
+            raise TypeError("expected a point and a line given by two points")
+        p, (q, r) = args
+    elif len(args) == 3:
+        p, q, r = args
+    else:
+        raise TypeError(f"perp_through() takes 1 to 3 arguments, got {len(args)}")
+    p, q, r = [np.array(x, dtype=float) for x in (p, q, r)]
+    f = foot((p, q, r))
+    if distance(p, f) < 1e-10:
+        # p is on the line qr: go one unit to one side instead
+        v = r - q
+        return np.array([p, p + normalize(np.array([-v[1], v[0]]))])
+    return np.array([p, f])
+
+def parallel_through(*args):
+    # line through p parallel to the line qr: the same length and
+    # direction as the segment qr, with p its midpoint
+    if len(args) == 1:
+        p, q, r = args[0]
+    elif len(args) == 2:
+        if np.array(args[1]).ndim != 2:
+            raise TypeError("expected a point and a line given by two points")
+        p, (q, r) = args
+    elif len(args) == 3:
+        p, q, r = args
+    else:
+        raise TypeError(f"parallel_through() takes 1 to 3 arguments, got {len(args)}")
+    p, q, r = [np.array(x, dtype=float) for x in (p, q, r)]
+    half = 0.5 * (r - q)
+    return np.array([p - half, p + half])
+
+def median(T):
+    # median from p: the segment from p to the midpoint of qr
+    p, q, r = [np.array(x, dtype=float) for x in T]
+    return np.array([p, midpoint(q, r)])
+
+def foot(T):
+    # foot of the perpendicular from p to the line qr
+    p, q, r = [np.array(x, dtype=float) for x in T]
+    v = r - q
+    return q + dot(p - q, v) / dot(v, v) * v
+
+def altitude(T):
+    # altitude from p: the segment from p to its foot on the line qr
+    p = np.array(T[0], dtype=float)
+    return np.array([p, foot(T)])
+
+def angle_bisector(T):
+    # bisector of the angle at p: the segment from p to the side qr,
+    # which it divides in the ratio |pq| : |pr|
+    p, q, r = [np.array(x, dtype=float) for x in T]
+    a = distance(p, q)
+    b = distance(p, r)
+    return np.array([p, q + a / (a + b) * (r - q)])
+
+def ex_angle_bisector(T):
+    # external bisector of the angle at p, perpendicular to angle_bisector
+    p, q, r = [np.array(x, dtype=float) for x in T]
+    u = normalize(q - p)
+    d = u - normalize(r - p)
+    if length(d) < 1e-10:
+        # q and r are on the same ray from p
+        d = np.array([-u[1], u[0]])
+    return np.array([p, p + normalize(d)])
+
+def centroid(T):
+    p, q, r = [np.array(x, dtype=float) for x in T]
+    return (p + q + r) / 3
+
+def circumcenter(T):
+    p, q, r = T
+    return line_intersection((perp_bisector(p, q), perp_bisector(q, r)))
+
+def orthocenter(T):
+    p, q, r = T
+    return line_intersection((perp_through((p, q, r)),
+                              perp_through((q, r, p))))
+
+def incenter(T):
+    p, q, r = T
+    return line_intersection((angle_bisector((p, q, r)),
+                              angle_bisector((q, r, p))))
+
+def excenter(T):
+    # center of the excircle opposite p, tangent to the side qr
+    p, q, r = T
+    return line_intersection((angle_bisector((p, q, r)),
+                              ex_angle_bisector((q, r, p))))
+
+def inradius(T):
+    # distance from the incenter to a side, so that a circle with this
+    # center and radius touches the sides
+    p, q, r = T
+    return distance(incenter(T), (p, q))
+
+def circumradius(T):
+    # distance from the circumcenter to a vertex
+    return distance(circumcenter(T), T[0])
+
+def exradius(T):
+    # radius of the excircle opposite p: the distance from excenter(T)
+    # to the side qr, which the excircle touches
+    p, q, r = T
+    return distance(excenter(T), (q, r))
+
+def line_circle(line, circle):
+    # points where a line meets a circle, in order along the line
+    # from its first point; empty if they don't meet
+    p1, p2 = [np.array(x, dtype=float) for x in line]
+    center = np.array(circle[0], dtype=float)
+    radius = float(circle[1])
+    v = p2 - p1
+    w = p1 - center
+    a = dot(v, v)
+    b = 2 * dot(v, w)
+    c = dot(w, w) - radius**2
+    disc = b**2 - 4*a*c
+    if disc < 0:
+        if disc > -1e-10 * max(b**2, 4*abs(a*c), 1e-300):
+            disc = 0  # tangent, up to rounding
+        else:
+            logger.warning("line_circle: the line and circle do not intersect")
+            return np.empty((0, 2))
+    s = math.sqrt(disc)
+    t1 = (-b - s) / (2*a)
+    t2 = (-b + s) / (2*a)
+    return np.array([p1 + t1*v, p1 + t2*v])
+
+def circle_circle(circle1, circle2):
+    # points where two circles meet; empty if they don't meet.  Looking
+    # from the first center toward the second, the right-hand point is first
+    c1, r1 = np.array(circle1[0], dtype=float), float(circle1[1])
+    c2, r2 = np.array(circle2[0], dtype=float), float(circle2[1])
+    d = distance(c1, c2)
+    if d < 1e-10:
+        logger.warning("circle_circle: the circles are concentric")
+        return np.empty((0, 2))
+    u = (c2 - c1) / d
+    n = np.array([-u[1], u[0]])
+    x = (r1**2 - r2**2 + d**2) / (2*d)
+    y_sq = r1**2 - x**2
+    if y_sq < 0:
+        if y_sq > -1e-10 * r1**2:
+            y_sq = 0  # tangent, up to rounding
+        else:
+            logger.warning("circle_circle: the circles do not intersect")
+            return np.empty((0, 2))
+    y = math.sqrt(y_sq)
+    base = c1 + x*u
+    return np.array([base - y*n, base + y*n])
 
 def solve(f, y, seed):
     return intersect(lambda x: f(x)-y, seed)
