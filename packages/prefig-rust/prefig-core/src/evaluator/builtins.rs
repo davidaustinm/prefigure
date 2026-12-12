@@ -493,7 +493,10 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
         "line_line" => match args {
             [lines] => line_intersection(lines, ctx),
             [l1, l2] => line_intersection(&Value::Array(vec![l1.clone(), l2.clone()]), ctx),
-            _ => Err(err(format!("line_line() takes 1 or 2 arguments, got {}", args.len()))),
+            _ => Err(err(format!(
+                "line_line() takes 1 or 2 arguments, got {}",
+                args.len()
+            ))),
         },
         // intersect(f, seed[, interval]): a zero of f (or intersection of two
         // graphs / two lines) near seed. solve(f, y, seed) = intersect(f-y).
@@ -566,19 +569,13 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
             let [p, q, r] = triangle_args(name, args)?;
             Ok(line_value([p, midpoint2(q, r)]))
         }
-        "foot" => {
-            Ok(pt_value(foot(triangle_args(name, args)?)))
-        }
+        "foot" => Ok(pt_value(foot(triangle_args(name, args)?))),
         "altitude" => {
             let t = triangle_args(name, args)?;
             Ok(line_value([t[0], foot(t)]))
         }
-        "angle_bisector" => {
-            Ok(line_value(angle_bisector(triangle_args(name, args)?)))
-        }
-        "ex_angle_bisector" => {
-            Ok(line_value(ex_angle_bisector(triangle_args(name, args)?)))
-        }
+        "angle_bisector" => Ok(line_value(angle_bisector(triangle_args(name, args)?))),
+        "ex_angle_bisector" => Ok(line_value(ex_angle_bisector(triangle_args(name, args)?))),
         // angle_n_sect(T, n) or angle_n_sect(p, q, r, n)
         "angle_n_sect" => {
             let (t, n) = match args {
@@ -595,7 +592,10 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
                 return Err(err(format!("{name}() needs a positive integer n, got {n}")));
             }
             Ok(Value::Array(
-                angle_n_sect(t, n as usize).into_iter().map(line_value).collect(),
+                angle_n_sect(t, n as usize)
+                    .into_iter()
+                    .map(line_value)
+                    .collect(),
             ))
         }
         "centroid" => {
@@ -604,9 +604,11 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
             let s = add(add(p, q), r);
             Ok(pt_value([s[0] / 3.0, s[1] / 3.0]))
         }
-        "circumcenter" | "orthocenter" | "incenter" | "excenter" => {
-            Ok(pt_value(triangle_center(name, triangle_args(name, args)?, ctx)))
-        }
+        "circumcenter" | "orthocenter" | "incenter" | "excenter" => Ok(pt_value(triangle_center(
+            name,
+            triangle_args(name, args)?,
+            ctx,
+        ))),
         // distance from the incenter to the side pq, so a circle with this
         // center and radius touches the sides
         "inradius" => {
@@ -747,7 +749,10 @@ fn triangle_args(name: &str, args: &[Value]) -> Result<[P2; 3], EvalError> {
     match args {
         [t] => triangle(name, t),
         [p, q, r] => Ok([pt(name, p)?, pt(name, q)?, pt(name, r)?]),
-        _ => Err(err(format!("{name}() takes 1 or 3 arguments, got {}", args.len()))),
+        _ => Err(err(format!(
+            "{name}() takes 1 or 3 arguments, got {}",
+            args.len()
+        ))),
     }
 }
 
@@ -761,7 +766,10 @@ fn point_and_line(name: &str, args: &[Value]) -> Result<[P2; 3], EvalError> {
             Ok([pt(name, p)?, q, r])
         }
         [p, q, r] => Ok([pt(name, p)?, pt(name, q)?, pt(name, r)?]),
-        _ => Err(err(format!("{name}() takes 1 to 3 arguments, got {}", args.len()))),
+        _ => Err(err(format!(
+            "{name}() takes 1 to 3 arguments, got {}",
+            args.len()
+        ))),
     }
 }
 
