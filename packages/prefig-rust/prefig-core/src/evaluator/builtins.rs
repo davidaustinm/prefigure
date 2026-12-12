@@ -117,6 +117,7 @@ const NAMES: &[&str] = &[
     "altitude",
     "angle_bisector",
     "ex_angle_bisector",
+    "angle_n_sect",
     "centroid",
     "circumcenter",
     "orthocenter",
@@ -125,6 +126,9 @@ const NAMES: &[&str] = &[
     "inradius",
     "circumradius",
     "exradius",
+    "circumcircle",
+    "incircle",
+    "excircle",
     "line_circle",
     "circle_circle",
 ];
@@ -559,58 +563,88 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
             Ok(line_value([sub(p, half), add(p, half)]))
         }
         "median" => {
-            arity(name, args, 1)?;
-            let [p, q, r] = triangle(name, &args[0])?;
+            let [p, q, r] = triangle_args(name, args)?;
             Ok(line_value([p, midpoint2(q, r)]))
         }
         "foot" => {
-            arity(name, args, 1)?;
-            Ok(pt_value(foot(triangle(name, &args[0])?)))
+            Ok(pt_value(foot(triangle_args(name, args)?)))
         }
         "altitude" => {
-            arity(name, args, 1)?;
-            let t = triangle(name, &args[0])?;
+            let t = triangle_args(name, args)?;
             Ok(line_value([t[0], foot(t)]))
         }
         "angle_bisector" => {
-            arity(name, args, 1)?;
-            Ok(line_value(angle_bisector(triangle(name, &args[0])?)))
+            Ok(line_value(angle_bisector(triangle_args(name, args)?)))
         }
         "ex_angle_bisector" => {
-            arity(name, args, 1)?;
-            Ok(line_value(ex_angle_bisector(triangle(name, &args[0])?)))
+            Ok(line_value(ex_angle_bisector(triangle_args(name, args)?)))
+        }
+        // angle_n_sect(T, n) or angle_n_sect(p, q, r, n)
+        "angle_n_sect" => {
+            let (t, n) = match args {
+                [t, n] => (triangle(name, t)?, n.as_num()?),
+                [p, q, r, n] => ([pt(name, p)?, pt(name, q)?, pt(name, r)?], n.as_num()?),
+                _ => {
+                    return Err(err(format!(
+                        "{name}() takes 2 or 4 arguments, got {}",
+                        args.len()
+                    )))
+                }
+            };
+            if n != n.trunc() || n < 1.0 {
+                return Err(err(format!("{name}() needs a positive integer n, got {n}")));
+            }
+            Ok(Value::Array(
+                angle_n_sect(t, n as usize).into_iter().map(line_value).collect(),
+            ))
         }
         "centroid" => {
-            arity(name, args, 1)?;
-            let [p, q, r] = triangle(name, &args[0])?;
+            let [p, q, r] = triangle_args(name, args)?;
             // (p + q + r) / 3
             let s = add(add(p, q), r);
             Ok(pt_value([s[0] / 3.0, s[1] / 3.0]))
         }
         "circumcenter" | "orthocenter" | "incenter" | "excenter" => {
-            arity(name, args, 1)?;
-            Ok(pt_value(triangle_center(name, triangle(name, &args[0])?, ctx)))
+            Ok(pt_value(triangle_center(name, triangle_args(name, args)?, ctx)))
         }
         // distance from the incenter to the side pq, so a circle with this
         // center and radius touches the sides
         "inradius" => {
-            arity(name, args, 1)?;
-            let [p, q, r] = triangle(name, &args[0])?;
+            let [p, q, r] = triangle_args(name, args)?;
             let c = triangle_center("incenter", [p, q, r], ctx);
             Ok(Value::Num(norm(&sub(c, foot([c, p, q])))))
         }
         // radius of the excircle opposite p: the distance from the excenter
         // to the side qr, which the excircle touches
         "exradius" => {
-            arity(name, args, 1)?;
-            let [p, q, r] = triangle(name, &args[0])?;
+            let [p, q, r] = triangle_args(name, args)?;
             let c = triangle_center("excenter", [p, q, r], ctx);
             Ok(Value::Num(norm(&sub(c, foot([c, q, r])))))
         }
+        // a circle (center, radius), finding the center once and measuring
+        // the radius as circumradius, inradius and exradius do
+        "circumcircle" | "incircle" | "excircle" => {
+            let [p, q, r] = triangle_args(name, args)?;
+            let (c, radius) = match name {
+                "circumcircle" => {
+                    let c = triangle_center("circumcenter", [p, q, r], ctx);
+                    (c, norm(&sub(c, p)))
+                }
+                "incircle" => {
+                    let c = triangle_center("incenter", [p, q, r], ctx);
+                    (c, norm(&sub(c, foot([c, p, q]))))
+                }
+                // the excircle opposite p, which touches the side qr
+                _ => {
+                    let c = triangle_center("excenter", [p, q, r], ctx);
+                    (c, norm(&sub(c, foot([c, q, r]))))
+                }
+            };
+            Ok(Value::Array(vec![pt_value(c), Value::Num(radius)]))
+        }
         // distance from the circumcenter to the vertex p
         "circumradius" => {
-            arity(name, args, 1)?;
-            let [p, q, r] = triangle(name, &args[0])?;
+            let [p, q, r] = triangle_args(name, args)?;
             let c = triangle_center("circumcenter", [p, q, r], ctx);
             Ok(Value::Num(norm(&sub(c, p))))
         }
@@ -706,6 +740,15 @@ fn items<'a>(name: &str, v: &'a Value, n: usize, what: &str) -> Result<&'a [Valu
 fn triangle(name: &str, v: &Value) -> Result<[P2; 3], EvalError> {
     let xs = items(name, v, 3, "a triangle of three points")?;
     Ok([pt(name, &xs[0])?, pt(name, &xs[1])?, pt(name, &xs[2])?])
+}
+
+/// a triangle given as one argument T = (p, q, r) or as three points p, q, r
+fn triangle_args(name: &str, args: &[Value]) -> Result<[P2; 3], EvalError> {
+    match args {
+        [t] => triangle(name, t),
+        [p, q, r] => Ok([pt(name, p)?, pt(name, q)?, pt(name, r)?]),
+        _ => Err(err(format!("{name}() takes 1 or 3 arguments, got {}", args.len()))),
+    }
 }
 
 /// a point p and a line qr, given as (p, (q, r)), (p, q, r), or a
@@ -818,6 +861,26 @@ fn ex_angle_bisector([p, q, r]: [P2; 3]) -> [P2; 2] {
     [p, add(p, unit(d))]
 }
 
+/// the n-1 lines from p that divide the angle at p into n equal angles,
+/// each from p to where it meets the side qr, in order from pq to pr
+fn angle_n_sect([p, q, r]: [P2; 3], n: usize) -> Vec<[P2; 2]> {
+    let u = sub(q, p);
+    let w = sub(r, p);
+    let v = sub(r, q);
+    let cross = |a: P2, b: P2| a[0] * b[1] - a[1] * b[0];
+    // signed angle from pq to pr
+    let theta = cross(u, w).atan2(dot2(u, w));
+    (1..n)
+        .map(|k| {
+            let (sin, cos) = (k as f64 * theta / n as f64).sin_cos();
+            let d = [cos * u[0] - sin * u[1], sin * u[0] + cos * u[1]];
+            // where the ray p + t*d meets the line q + s*v
+            let s = cross(sub(p, q), d) / cross(v, d);
+            [p, add(q, scale(s, v))]
+        })
+        .collect()
+}
+
 /// Points where a line meets a circle, in order along the line from its
 /// first point; empty if they don't meet, the touching point twice if tangent.
 fn line_circle([p1, p2]: [P2; 2], (center, radius): (P2, f64)) -> Vec<P2> {
@@ -827,13 +890,11 @@ fn line_circle([p1, p2]: [P2; 2], (center, radius): (P2, f64)) -> Vec<P2> {
     let b = 2.0 * dot2(v, w);
     let c = dot2(w, w) - radius * radius;
     let mut disc = b * b - 4.0 * a * c;
-    if disc < 0.0 {
-        if disc > -1e-10 * (b * b).max((4.0 * a * c).abs()).max(1e-300) {
-            disc = 0.0; // tangent, up to rounding
-        } else {
-            log::warn!("line_circle: the line and circle do not intersect");
-            return Vec::new();
-        }
+    if disc.abs() <= 1e-10 * (b * b).max((4.0 * a * c).abs()).max(1e-300) {
+        disc = 0.0; // tangent, up to rounding either way
+    } else if disc < 0.0 {
+        log::warn!("line_circle: the line and circle do not intersect");
+        return Vec::new();
     }
     let s = disc.sqrt();
     let t1 = (-b - s) / (2.0 * a);
@@ -855,13 +916,11 @@ fn circle_circle((c1, r1): (P2, f64), (c2, r2): (P2, f64)) -> Vec<P2> {
     let n = perp(u);
     let x = (r1 * r1 - r2 * r2 + d * d) / (2.0 * d);
     let mut y_sq = r1 * r1 - x * x;
-    if y_sq < 0.0 {
-        if y_sq > -1e-10 * r1 * r1 {
-            y_sq = 0.0; // tangent, up to rounding
-        } else {
-            log::warn!("circle_circle: the circles do not intersect");
-            return Vec::new();
-        }
+    if y_sq.abs() <= 1e-10 * r1 * r1 {
+        y_sq = 0.0; // tangent, up to rounding either way
+    } else if y_sq < 0.0 {
+        log::warn!("circle_circle: the circles do not intersect");
+        return Vec::new();
     }
     let y = y_sq.sqrt();
     let base = add(c1, scale(x, u));

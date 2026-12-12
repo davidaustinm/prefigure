@@ -65,9 +65,13 @@ def repeat(element, diagram, parent, outline_group):
         element_cp.set('id', id)
 
     for num, k in enumerate(iterator):
-        if isinstance(k, np.ndarray):
+        if isinstance(k, np.ndarray) and k.ndim == 1:
             k_str = utilities.pt2long_str(k, spacer=",")
             k_str = "("+k_str+",)"
+        elif isinstance(k, np.ndarray):
+            # a nested array, like a line ((x0,y0),(x1,y1)), as a tuple
+            # string that evaluates back to the same value
+            k_str = str(nested_tuple(k.tolist()))
         else:
             k_str = str(k)
 
@@ -104,6 +108,11 @@ def repeat(element, diagram, parent, outline_group):
 
     if annotation is not None:
         diagram.pop_from_annotation_branch()
+
+def nested_tuple(x):
+    if isinstance(x, list):
+        return tuple(nested_tuple(y) for y in x)
+    return x
 
 def epub_clean(s):
     epub_clean = [bool(epub_check.fullmatch(ch)) for ch in s]
