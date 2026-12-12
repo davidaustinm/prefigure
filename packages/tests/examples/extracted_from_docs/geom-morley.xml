@@ -1,0 +1,32 @@
+<diagram xmlns="https://prefigure.org"
+    dimensions="(300,300)" margins="5">
+  <definition>P=(-1,-1)</definition>
+  <definition>Q=(5,1)</definition>
+  <definition>R=(2,5)</definition>
+  <definition>T=(P,Q,R)</definition>
+  <definition>trisectors=[]</definition>
+  <repeat parameter="k=0..2">
+    <definition>lines=angle_n_sect(T,3)</definition>
+    <definition>trisectors=append(trisectors,lines[0])</definition>
+    <definition>trisectors=append(trisectors,lines[1])</definition>
+    <definition>T=roll(T)</definition>
+  </repeat>
+  <definition>trisectors=roll(trisectors)</definition>
+  <coordinates bbox="(-2,-2,6,6)">
+    <definition>vertices=[]</definition>
+    <repeat parameter="k=0..2">
+      <definition>vertex=line_line(trisectors[2*k],trisectors[2*k+1])</definition>
+      <definition>vertices=append(vertices,vertex)</definition>
+    </repeat>
+    <line endpoints="(T[0],vertices[0])" stroke="lightgray"/>
+    <line endpoints="(T[0],vertices[1])" stroke="lightgray"/>
+    <line endpoints="(T[1],vertices[0])" stroke="lightgray"/>
+    <line endpoints="(T[1],vertices[2])" stroke="lightgray"/>     
+    <line endpoints="(T[2],vertices[1])" stroke="lightgray"/>
+    <line endpoints="(T[2],vertices[2])" stroke="lightgray"/>    
+    <triangle vertices="vertices" miterlimit="1" 
+      fill="cornflowerblue"/>
+    <triangle vertices="T" stroke="black" miterlimit="1"
+              labels="P,Q,R"/>
+  </coordinates>
+</diagram>

@@ -1,0 +1,14 @@
+<diagram xmlns="https://prefigure.org"
+         dimensions="(300,300)" margins="5">
+  <definition>P=(-1,-1)</definition>
+  <definition>Q=(5,1)</definition>
+  <definition>R=(2,5)</definition>
+  <definition>T=(P,Q,R)</definition>
+  <definition>C=excircle(T)</definition>
+  <coordinates bbox="(-2,-2,11,11)">
+    <line endpoints="(P,R)" infinite="yes" stroke="gray"/>
+    <line endpoints="(P,Q)" infinite="yes" stroke="gray"/>
+    <triangle vertices="T" miterlimit="1"/>
+    <circle center="C[0]" radius="C[1]" stroke="blue"/>
+  </coordinates>
+</diagram>

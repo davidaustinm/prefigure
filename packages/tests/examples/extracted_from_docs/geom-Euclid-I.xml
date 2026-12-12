@@ -1,0 +1,17 @@
+<diagram xmlns="https://prefigure.org"
+         dimensions="(300,300*0.8)" margins="5">
+  <definition>P=(4,3)</definition>
+  <definition>Q=(6,5)</definition>
+  <definition>r=distance(P,Q)</definition>
+  <definition>C1=(P,r)</definition>
+  <definition>C2=(Q,r)</definition>
+  <definition>int_pts=circle_circle(C1,C2)</definition>
+  <coordinates bbox="(0,0,10,8)">
+    <circle center="C1[0]" radius="C1[1]" stroke="blue"/>
+    <circle center="C2[0]" radius="C2[1]" stroke="blue"/>
+    <triangle vertices="(P,Q,int_pts[1])" closed="yes"
+              stroke="black"/>
+    <point p="P" alignment="sw"><m>P</m></point>
+    <point p="Q" alignment="ne"><m>Q</m></point>
+  </coordinates>
+</diagram>

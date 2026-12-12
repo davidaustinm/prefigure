@@ -1,0 +1,18 @@
+<diagram xmlns="https://prefigure.org"
+         dimensions="(300,300)" margins="5">
+  <definition>P=(-1,-1)</definition>
+  <definition>Q=(5,1)</definition>
+  <definition>R=(2,5)</definition>
+  <definition>T=(P,Q,R)</definition>
+  <definition>H=orthocenter(T)</definition>
+  <definition>O=circumcenter(T)</definition>
+  <definition>C=centroid(T)</definition>
+  <coordinates bbox="(-2,-2,6,6)">
+    <line endpoints="(H,O)" infinite="yes" stroke="gray"/>
+    <point p="H" alignment="se"><m>H</m></point>
+    <point p="O" alignment="s"><m>O</m></point>
+    <point p="C" alignment="se"><m>C</m></point>
+    <triangle vertices="T" stroke="black" miterlimit="1"
+              labels="P,Q,R"/>
+  </coordinates>
+</diagram>
