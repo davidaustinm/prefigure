@@ -889,7 +889,7 @@ dependencies = [
 
 [[package]]
 name = "prefig-cli"
-version = "0.7.12"
+version = "0.8.0"
 dependencies = [
  "clap",
  "env_logger",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "prefig-core"
-version = "0.7.12"
+version = "0.8.0"
 dependencies = [
  "env_logger",
  "geo",
