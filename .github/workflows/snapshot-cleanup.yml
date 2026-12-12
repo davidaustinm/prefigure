@@ -1,14 +1,16 @@
 # Deletes the snapshot-diff/pr-<N> scratch branch (created by the snapshot
 # report/comment workflows to host side-by-side renders) when its PR closes.
 #
-# Uses pull_request_target so the token has write permission even when the PR
-# came from a fork. That is safe here: no PR code is checked out or executed —
-# the job only deletes a ref derived from the PR number.
+# Uses pull_request, not pull_request_target, which GitHub now blocks by
+# default on public repositories. For a PR from a branch in this repository the
+# token can write, so the scratch branch is deleted. For a PR from a fork the
+# token is read-only, so the delete fails and is only logged; delete that
+# scratch branch by hand.
 
 name: snapshot cleanup
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
