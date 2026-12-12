@@ -1,0 +1,25 @@
+<diagram xmlns="https://prefigure.org"
+    dimensions="(300,300)" margins="5">
+  <definition>P1=(1,2)</definition>
+  <definition>P2=(8,4)</definition>
+  <definition>L1=(P1,P2)</definition>
+  <definition>L2=parallel_through((4,6),L1)</definition>
+  <definition>Q1=(3,0)</definition>
+  <definition>Q2=(6,8)</definition>
+  <definition>M=(Q1,Q2)</definition>
+  <definition>R1=line_line(L1,M)</definition>
+  <definition>R2=line_line(L2,M)</definition>
+  <coordinates bbox="(0,0,10,10)">
+    <line endpoints="L1" infinite="yes"/>
+    <line endpoints="L2" infinite="yes"/>
+    <line endpoints="M" infinite="yes"/>
+    <angle-marker points="(L2[0],R2,R1)">
+      <m>\alpha</m>
+    </angle-marker>
+    <angle-marker points="(P2,R1,R2)">
+      <m>\alpha</m>
+    </angle-marker>
+    <point p="R1"/>
+    <point p="R2"/>
+  </coordinates>
+</diagram>

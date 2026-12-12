@@ -1,0 +1,27 @@
+<diagram xmlns="https://prefigure.org"
+         dimensions="(300,300)" margins="5">
+  <definition>P=(-1,-1)</definition>
+  <definition>Q=(5,1)</definition>
+  <definition>R=(2,5)</definition>
+  <definition>T=(P,Q,R)</definition>
+  <definition>O=orthocenter(T)</definition>
+  <definition>Op=midpoint(O,Q)</definition>
+  <definition>Qp=midpoint(P,R)</definition>
+  <definition>center=midpoint(Op,Qp)</definition>
+  <definition>radius=distance(center,Qp)</definition>
+  <coordinates bbox="(-2,-2,6,6)">
+    <repeat parameter="k=0..2">
+      <line endpoints="altitude(T)" stroke="lightgray"/>
+      <definition>T=roll(T)</definition>
+    </repeat>
+    <triangle vertices="T" stroke="black" miterlimit="1"
+              labels="P,Q,R"/>
+    <circle center="center" radius="radius" stroke="blue"/>
+    <repeat parameter="k=0..2">
+      <point p="midpoint(T[0],T[1])"/>
+      <point p="midpoint(O,T[0])"/>
+      <point p="foot(T)"/>
+      <definition>T=roll(T)</definition>
+    </repeat>
+  </coordinates>
+</diagram>

@@ -1,0 +1,25 @@
+
+<diagram xmlns="https://prefigure.org"
+         dimensions="(300,300)" margins="5">
+  <definition>P=(3,3)</definition>
+  <definition>Q=(6,5)</definition>
+  <definition>R=(3,7)</definition>
+  <definition>T=(P,Q,R)</definition>
+  <definition>C=circumcircle(T)</definition>
+  <definition>O=C[0]</definition>
+  <coordinates bbox="(1,2,7,8)">
+    <repeat parameter="k=0..2">
+      <definition>side=(T[0],T[1])</definition>
+      <line endpoints="perp_bisector(side)" 
+            extent="(0.5,(distance(O,side)+1)/2)"
+            stroke="gray"/>
+      <angle-marker points="(T[1],midpoint(T[0],T[1]),O)"
+                    radius="10" stroke="gray"/>
+      <definition>T=roll(T)</definition>
+    </repeat>
+    <triangle vertices="T" labels="P,Q,R"
+              miterlimit="1"/>
+    <circle center="C[0]" radius="C[1]" stroke="blue"/>
+    <point p="circumcenter(T)"/>
+  </coordinates>
+</diagram>

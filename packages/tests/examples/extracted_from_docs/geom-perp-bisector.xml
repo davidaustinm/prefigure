@@ -1,0 +1,16 @@
+<diagram xmlns="https://prefigure.org"
+    dimensions="(300,300)" margins="5">
+  <definition>P1=(1,3)</definition>
+  <definition>P2=(9,1)</definition>
+  <definition>Q1=(1,7)</definition>
+  <definition>Q2=(9,5)</definition>
+  <coordinates bbox="(0,0,10,10)">
+    <line endpoints="(P1,P2)"/>
+    <line endpoints="perp_bisector(P1,P2)" stroke="blue"/>
+    <line endpoints="(Q1,Q2)"/>
+    <line endpoints="perp_bisector(Q1,Q2)" extent="(0.5,2)"/>
+    <repeat parameter="p in [P1,P2,Q1,Q2]">
+      <point p="p"/>
+    </repeat>
+  </coordinates>
+</diagram>

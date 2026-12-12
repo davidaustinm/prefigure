@@ -44,7 +44,7 @@ path actually crashes on outlined labels where the Rust port renders correctly.
 | Python module | Rust module | Status | Notes |
 |---|---|---|---|
 | `core/user_namespace.py` | `evaluator/` (mod, parse, interp, builtins) | ✅ | Instance-based `ExpressionContext`; dedicated PEG parser (outline §16); ODE `delta`/break state on the context. |
-| `core/math_utilities.py` | `evaluator/builtins.rs`, `core/math_utilities.rs` | ✅ | includes `intersect`/`solve`/`proj_2d`/`line_intersection`/`filter`/`delta` via the `env_bbox`/`env_ctm3d`/delta handles on the context. |
+| `core/math_utilities.py` | `evaluator/builtins.rs`, `core/math_utilities.rs` | ✅ | includes `intersect`/`solve`/`proj_2d`/`line_intersection` (alias `line_line`)/`filter`/`delta` via the `env_bbox`/`env_ctm3d`/delta handles on the context; plane geometry (`circumcenter`, `line_circle`, …) in `builtins.rs`. |
 | `core/calculus.py` | `core/calculus.rs` | ✅ | |
 | `core/utilities.py` | `core/utilities.rs` | ✅ | |
 | `core/CTM.py` | `core/ctm.rs`, `core/ctm_handlers.rs` | ✅ | |

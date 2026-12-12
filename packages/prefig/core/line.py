@@ -48,6 +48,14 @@ def line(element, diagram, parent, outline_group):
         if p1 is None:  # the line doesn't hit the bounding box
             return
     else:
+        if element.get('extent', None) is not None:
+            try:
+                extent = element.get('extent')
+                t1, t2 = un.valid_eval(extent)
+                diff = p2 - p1
+                p1, p2 = t1 * diff + p1, t2 * diff + p1
+            except:
+                log.error(f"Error parsing extents attribute of a <line> element: {extent}")
         endpoint_offsets = element.get('endpoint-offsets', None)
         if endpoint_offsets is not None:
             try:

@@ -1599,6 +1599,9 @@
         <attribute name="p2"/>
       </optional>
       <optional>
+        <attribute name="extent"/>
+      </optional>
+      <optional>
         <attribute name="endpoint-offsets"/>
       </optional>
       <optional>
