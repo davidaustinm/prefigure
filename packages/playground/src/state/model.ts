@@ -42,6 +42,9 @@ function wasmCompilerFor(engine: Engine) {
     return engine === "wasm-ratex" ? wasmRatexCompiler : wasmMathjaxCompiler;
 }
 
+/** The engine used when the URL doesn't name one. */
+const DEFAULT_ENGINE: Engine = "wasm-mathjax";
+
 /** The engine requested via the `?engine=` query parameter, if any. */
 function initialEngine(): Engine {
     try {
@@ -49,27 +52,29 @@ function initialEngine(): Engine {
             "engine",
         );
         switch (requested) {
+            case "pyodide":
+                return "pyodide";
             case "wasm-ratex":
                 return "wasm-ratex";
             case "wasm-mathjax":
             case "wasm": // legacy alias for the MathJax-backed wasm build
                 return "wasm-mathjax";
             default:
-                return "pyodide";
+                return DEFAULT_ENGINE;
         }
     } catch {
-        return "pyodide";
+        return DEFAULT_ENGINE;
     }
 }
 
 /**
  * Persist the selected engine in the URL so it survives a page refresh. The
- * default ("pyodide") drops the parameter to keep shared links clean.
+ * default engine drops the parameter to keep shared links clean.
  */
 function writeEngineToUrl(engine: Engine): void {
     try {
         const url = new URL(window.location.href);
-        if (engine === "pyodide") {
+        if (engine === DEFAULT_ENGINE) {
             url.searchParams.delete("engine");
         } else {
             url.searchParams.set("engine", engine);
