@@ -50,6 +50,7 @@ path actually crashes on outlined labels where the Rust port renders correctly.
 | `core/CTM.py` | `core/ctm.rs`, `core/ctm_handlers.rs` | ✅ | |
 | `core/diagram.py` | `core/diagram.rs`, `core/svg11.rs` | ✅ | `svg11` output format ports `svg11_conversion` (href→xlink:href, backward-arrow `arrow-head-start` markers, `auto-start-reverse`→`auto`); parity in `tests/svg11.rs`. Serializes `xlink:href` with one root `xmlns:xlink` rather than lxml's per-element `ns0:` prefixes (same SVG 1.1). |
 | `core/parse.py` | `core/parse.rs` | ✅ | |
+| `core/palettes.py` | `core/palettes.rs` | ✅ | `<diagram palette>` applied to the finished SVG in `Diagram::apply_palette` (skipped for tactile); also maps the colors of natively rendered text in `labels.placements`, which Python has no counterpart for. |
 | `engine.py` | `engine.rs` | ✅ | `build_from_string`, `build_source`, `build` (file). |
 | `core/tags.py` | `core/tags.rs` | ✅ | |
 | `core/label.py`, `label_tools.py` | `core/label.rs`, `core/label_tools.rs`, `core/ratex_math.rs` | ✅ | svg + braille label placement. Math backends, priority order: `ratex` (pure-Rust RaTeX LaTeX→SVG, in-module, KaTeX-styled — the host-free wasm path) → node/MathJax (`LocalMathLabels`) → WASM host `processMath`. Text via cairo (`text-cairo`) or the WASM host; braille via liblouis (`braille-liblouis`) or the WASM host. |

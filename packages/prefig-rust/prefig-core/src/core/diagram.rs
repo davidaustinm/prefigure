@@ -4,7 +4,7 @@
 use crate::core::ctm::{AxisScale, CTM};
 use crate::core::label::LabelState;
 use crate::core::utilities::float2str;
-use crate::core::{label, repeat, tags};
+use crate::core::{label, palettes, repeat, tags};
 use crate::evaluator::ExpressionContext;
 use crate::value::{py_str, Value};
 use crate::xml::{self, El};
@@ -105,6 +105,9 @@ pub struct Diagram {
 
     // legends to place after labels are rendered
     pub legends: Vec<crate::core::legend::LegendData>,
+
+    // the color palette applied to the finished SVG
+    palette: &'static palettes::Palette,
 }
 
 impl Diagram {
@@ -231,6 +234,7 @@ impl Diagram {
             source_to_svg: HashMap::new(),
             shape_dict: indexmap::IndexMap::new(),
             legends: Vec::new(),
+            palette: palettes::get_palette(diagram_element.borrow().get("palette").as_deref()),
         };
 
         {
@@ -826,6 +830,22 @@ impl Diagram {
                 t.set("y", &float2str(y));
                 t.set("font-family", "Braille29");
                 t.set("font-size", "29px");
+            }
+        }
+    }
+
+    /// Replace color names in the finished SVG using the palette. Tactile
+    /// diagrams have their own color requirements, so they keep the colors
+    /// they were drawn with. Text that a host renders natively (the Typst
+    /// plugin) carries its color in `labels.placements`, so map those too.
+    pub fn apply_palette(&mut self) {
+        if self.format == "tactile" || self.palette.is_empty() {
+            return;
+        }
+        palettes::apply_palette(&self.root, self.palette);
+        for placement in self.labels.placements.borrow_mut().iter_mut() {
+            if let Some(color) = &placement.color {
+                placement.color = Some(self.palette.map_color(color));
             }
         }
     }

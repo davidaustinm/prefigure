@@ -14,6 +14,7 @@ from . import label
 from . import math_utilities as math_util
 from . import annotations
 from . import repeat
+from . import palettes
 
 log = logging.getLogger('prefigure')
 
@@ -40,6 +41,11 @@ class Diagram:
         self.environment = environment
         self.prefix = prefix
         self.caption = ""
+
+        # the color palette applied to the finished SVG
+        self.palette_name, self.palette = palettes.get_palette(
+            diagram_element.get('palette')
+        )
 
         # the original source may be modified while parsing
         # We will make a copy along with a dictionary linking
@@ -492,6 +498,14 @@ class Diagram:
             text_element.set('font-family', "Braille29")
             text_element.set('font-size', "29px")
         
+    def apply_palette(self):
+        # replace color names in the finished SVG using the palette.
+        # Tactile diagrams have their own color requirements, so they
+        # keep the colors they were drawn with.
+        if self.output_format() == 'tactile':
+            return
+        palettes.apply_palette(self.root, self.palette)
+
     def end_figure(self):
         # form the output filenames
         if self.diagram_number is None:

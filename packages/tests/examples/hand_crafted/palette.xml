@@ -1,0 +1,17 @@
+<diagram dimensions="(300,200)" margins="5" palette="okabe-ito">
+  <coordinates bbox="(0,0,6,4)">
+    <!-- named colors the palette maps, including an arrowhead -->
+    <line p1="(0,0)" p2="(5,3)" stroke="blue" arrows="1"/>
+    <line p1="(0,1)" p2="(5,1)" stroke="Red" thickness="2"/>
+    <!-- solid and textured fills, and a gray -->
+    <rectangle lower-left="(1,2)" dimensions="(1,1)"
+               stroke="black" fill="green"/>
+    <rectangle lower-left="(3,2)" dimensions="(1,1)"
+               stroke="gray" fill="orange" fill-pattern="dot"/>
+    <!-- a hex value and a name outside the palette keep their colors -->
+    <circle center="(5,3)" radius="0.5"
+            stroke="#123456" fill="cornflowerblue"/>
+    <!-- a colored math label -->
+    <label anchor="(2,0.5)"><m color="magenta">x^2</m></label>
+  </coordinates>
+</diagram>
