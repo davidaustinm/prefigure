@@ -148,3 +148,13 @@ def test_builtin_palettes_are_not_changed_by_definitions():
     )
     assert available["okabe-ito"] == {"blue": "#000"}
     assert palettes.palettes["okabe-ito"]["blue"] == "#0072B2"
+
+
+def test_grayscale_palette():
+    pub = '<prefigure><palette name="grayscale"/></prefigure>'
+    assert strokes(build(diagram(), pub)) == ["#333", "#777", "highlight"]
+    gray = palettes.palettes["grayscale"]
+    assert [gray[c] for c in ("blue", "orange", "red", "green", "lightgray")] == [
+        "#333", "#555", "#777", "#aaa", "#ccc",
+    ]
+    assert "purple" not in gray

@@ -79,6 +79,17 @@ _ibm = {
     'yellow': '#FFB000',
 }
 
+# Grays for print.  Thin lines stay distinguishable at only about three
+# or four gray levels, so the most-used colors get the widest spread, from
+# dark to light.  Light fills such as lightgray stay light.  To tell
+# curves apart reliably, combine this with different dash patterns.
+_grayscale = {
+    'blue': '#333',
+    'orange': '#555',
+    'red': '#777',
+    'green': '#aaa',
+}
+
 # the built-in palettes.  A publication file can add more with
 # <define-palette>, so each diagram works with its own copy (see
 # builtin_palettes).
@@ -87,6 +98,7 @@ palettes = {
     'okabe-ito': {**_grays, **_okabe_ito},
     'tol': {**_grays, **_tol},
     'ibm': {**_grays, **_ibm},
+    'grayscale': {**_grays, **_grayscale},
 }
 
 def builtin_palettes():

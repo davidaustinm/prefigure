@@ -79,6 +79,17 @@ const IBM: &[(&str, &str)] = &[
     ("yellow", "#FFB000"),
 ];
 
+/// Grays for print. Thin lines stay distinguishable at only about three or
+/// four gray levels, so the most-used colors get the widest spread, from dark
+/// to light. Light fills such as lightgray stay light. To tell curves apart
+/// reliably, combine this with different dash patterns.
+const GRAYSCALE: &[(&str, &str)] = &[
+    ("blue", "#333"),
+    ("orange", "#555"),
+    ("red", "#777"),
+    ("green", "#aaa"),
+];
+
 /// The built-in palettes: name -> colors. Every palette but the default also
 /// maps the grays.
 const BUILTIN: &[(&str, &[(&str, &str)])] = &[
@@ -86,6 +97,7 @@ const BUILTIN: &[(&str, &[(&str, &str)])] = &[
     ("okabe-ito", OKABE_ITO),
     ("tol", TOL),
     ("ibm", IBM),
+    ("grayscale", GRAYSCALE),
 ];
 
 /// A palette: color name (lowercase) -> value.
@@ -273,6 +285,13 @@ mod tests {
         assert_eq!(palette("tol").map_color("orange"), "orange");
         assert_eq!(palette("ibm").map_color("green"), "green");
         assert_eq!(palette("nope").name, "svg");
+        let gray = palette("grayscale");
+        assert_eq!(gray.map_color("blue"), "#333");
+        assert_eq!(gray.map_color("orange"), "#555");
+        assert_eq!(gray.map_color("red"), "#777");
+        assert_eq!(gray.map_color("green"), "#aaa");
+        assert_eq!(gray.map_color("lightgray"), "#ccc");
+        assert_eq!(gray.map_color("purple"), "purple");
     }
 
     #[test]
