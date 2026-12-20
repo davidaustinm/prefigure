@@ -25,6 +25,7 @@ pub mod line;
 pub mod math_utilities;
 pub mod network;
 pub mod network_layout;
+pub mod palettes;
 pub mod parametric_curve;
 pub mod parse;
 pub mod path;

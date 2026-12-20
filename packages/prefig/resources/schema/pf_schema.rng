@@ -15,6 +15,9 @@
       <optional>
         <attribute name="margins"/>
       </optional>
+      <optional>
+        <attribute name="palette"/>
+      </optional>
       <interleave>
         <optional>
           <ref name="Annotations"/>

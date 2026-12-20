@@ -37,6 +37,8 @@ pub fn mk_diagram(
     diagram.parse(element, &root, None);
     log::debug!("Positioning labels");
     diagram.place_labels();
+    log::debug!("Applying the color palette");
+    diagram.apply_palette();
     log::debug!("Writing the diagram and any annotations");
     diagram.annotate_source();
     Ok(diagram.end_figure_to_string())

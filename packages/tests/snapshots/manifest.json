@@ -6,6 +6,7 @@
     "derivatives",
     "diffeqs",
     "implicit",
+    "palette",
     "point_clear_background",
     "projection",
     "riemann",

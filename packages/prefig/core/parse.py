@@ -66,6 +66,12 @@ def mk_diagram(element,
         log.error("There was a problem placing the labels in the diagram")
         log.error("Debugging information is available with 'prefig -vv build filename'")
         return
+    log.debug("Applying the color palette")
+    try:
+        diag.apply_palette()
+    except:
+        log.error("There was a problem applying the color palette")
+        log.error("Debugging information is available with 'prefig -vv build filename'")
     log.debug("Writing the diagram and any annotations")
     try:
         diag.annotate_source()

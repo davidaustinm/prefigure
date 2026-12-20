@@ -14,6 +14,7 @@ from . import label
 from . import math_utilities as math_util
 from . import annotations
 from . import repeat
+from . import palettes
 
 log = logging.getLogger('prefigure')
 
@@ -162,8 +163,21 @@ class Diagram:
         # read in defaults from publication file
         self.external = None
         self.defaults = {}
+        # palettes available to this diagram: the built-in ones plus any
+        # the publication file defines
+        self.palettes = palettes.builtin_palettes()
+        default_palette = None
         if publication is not None:
             for subelement in publication:
+                if subelement.tag == 'define-palette':
+                    palettes.define_palette(subelement, self.palettes)
+                    continue
+                if subelement.tag == 'palette':
+                    # used when the author doesn't give @palette
+                    default_palette = subelement.get('name', None)
+                    if default_palette is None:
+                        log.error('<palette> in publication file needs a @name')
+                    continue
                 if subelement.tag == 'external-root':
                     log.warning('<external-root> in publication file is deprecated')
                     log.warning('Use <directories> instead')
@@ -181,6 +195,13 @@ class Diagram:
                 data_directory = directories.get('data', None)
                 if data_directory is not None:
                     self.external = data_directory
+
+        # the color palette applied to the finished SVG
+        if diagram_element.get('palette') is None and default_palette is not None:
+            diagram_element.set('palette', default_palette)
+        self.palette_name, self.palette = palettes.get_palette(
+            diagram_element.get('palette'), self.palettes
+        )
 
         templates = self.diagram_element.xpath('.//templates')
         if len(templates) > 0:
@@ -492,6 +513,14 @@ class Diagram:
             text_element.set('font-family', "Braille29")
             text_element.set('font-size', "29px")
         
+    def apply_palette(self):
+        # replace color names in the finished SVG using the palette.
+        # Tactile diagrams have their own color requirements, so they
+        # keep the colors they were drawn with.
+        if self.output_format() == 'tactile':
+            return
+        palettes.apply_palette(self.root, self.palette)
+
     def end_figure(self):
         # form the output filenames
         if self.diagram_number is None:
