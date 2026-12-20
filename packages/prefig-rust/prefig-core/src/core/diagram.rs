@@ -107,7 +107,7 @@ pub struct Diagram {
     pub legends: Vec<crate::core::legend::LegendData>,
 
     // the color palette applied to the finished SVG
-    palette: &'static palettes::Palette,
+    palette: palettes::Palette,
 }
 
 impl Diagram {
@@ -234,7 +234,7 @@ impl Diagram {
             source_to_svg: HashMap::new(),
             shape_dict: indexmap::IndexMap::new(),
             legends: Vec::new(),
-            palette: palettes::get_palette(diagram_element.borrow().get("palette").as_deref()),
+            palette: palettes::Palette::default(), // chosen below
         };
 
         {
@@ -242,11 +242,25 @@ impl Diagram {
             diagram.add_id(&root, Some(&id));
         }
 
-        // read defaults from the publication file
+        // read defaults from the publication file, along with the palettes it
+        // defines and the palette to use when the author doesn't give one
+        let mut available_palettes = palettes::builtin_palettes();
+        let mut default_palette = None;
         if let Some(publication) = publication {
             let children: Vec<El> = publication.borrow().children.clone();
             for sub in children {
                 let tag = sub.borrow().tag.clone();
+                if tag == "define-palette" {
+                    palettes::define_palette(&sub, &mut available_palettes);
+                    continue;
+                }
+                if tag == "palette" {
+                    default_palette = sub.borrow().get("name");
+                    if default_palette.is_none() {
+                        log::error!("<palette> in publication file needs a @name");
+                    }
+                    continue;
+                }
                 if tag == "external-root" {
                     log::warn!("<external-root> in publication file is deprecated");
                     if let Some(name) = sub.borrow().get("name") {
@@ -262,6 +276,15 @@ impl Diagram {
                 }
             }
         }
+
+        // the color palette applied to the finished SVG
+        if diagram_element.borrow().get("palette").is_none() {
+            if let Some(name) = &default_palette {
+                diagram_element.borrow_mut().set("palette", name);
+            }
+        }
+        let palette_name = diagram_element.borrow().get("palette");
+        diagram.palette = palettes::get_palette(palette_name.as_deref(), &available_palettes);
 
         // <templates> inside the diagram add defaults, then are removed
         let templates = xml::find_descendants(&diagram_element, "templates");
@@ -842,7 +865,7 @@ impl Diagram {
         if self.format == "tactile" || self.palette.is_empty() {
             return;
         }
-        palettes::apply_palette(&self.root, self.palette);
+        palettes::apply_palette(&self.root, &self.palette);
         for placement in self.labels.placements.borrow_mut().iter_mut() {
             if let Some(color) = &placement.color {
                 placement.color = Some(self.palette.map_color(color));

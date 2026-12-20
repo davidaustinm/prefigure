@@ -79,6 +79,9 @@ _ibm = {
     'yellow': '#FFB000',
 }
 
+# the built-in palettes.  A publication file can add more with
+# <define-palette>, so each diagram works with its own copy (see
+# builtin_palettes).
 palettes = {
     'svg': {},
     'okabe-ito': {**_grays, **_okabe_ito},
@@ -86,16 +89,68 @@ palettes = {
     'ibm': {**_grays, **_ibm},
 }
 
-def get_palette(name):
-    # the palette with the given name, or the default palette if there
-    # is no name or no palette by that name
+def builtin_palettes():
+    # a fresh copy of the built-in palettes, to which a diagram adds the
+    # palettes its publication file defines
+    return {name: dict(palette) for name, palette in palettes.items()}
+
+def _localname(element):
+    # a tag without its namespace; None for comments and the like
+    if not isinstance(element.tag, str):
+        return None
+    return element.tag.split('}')[-1]
+
+def define_palette(element, available):
+    # Add the palette defined by a <define-palette> element to the
+    # dictionary available of palettes by name:
+    #
+    #   <define-palette name="mine" extends="okabe-ito">
+    #     <color name="highlight" value="#CC79A7"/>
+    #   </define-palette>
+    #
+    # With @extends, the palette starts from a copy of that palette, which
+    # must be built in or defined earlier, and its own colors override the
+    # base's.  Without @extends, it has only its own colors.
+    name = element.get('name')
     if name is None:
-        return DEFAULT_PALETTE, palettes[DEFAULT_PALETTE]
+        log.error("<define-palette> needs a @name")
+        return
     key = name.strip().lower()
-    if key not in palettes:
+
+    palette = {}
+    base = element.get('extends')
+    if base is not None:
+        base_key = base.strip().lower()
+        if base_key in available:
+            palette = dict(available[base_key])
+        else:
+            log.error(f"<define-palette name=\"{name}\"> extends an unknown palette: {base}")
+
+    for child in element:
+        if _localname(child) != 'color':
+            continue
+        color_name = child.get('name')
+        value = child.get('value')
+        if color_name is None or value is None:
+            log.error(f"A <color> in <define-palette name=\"{name}\"> needs a @name and a @value")
+            continue
+        palette[color_name.strip().lower()] = value.strip()
+
+    available[key] = palette
+
+def get_palette(name, available=None):
+    # the palette with the given name from available (by default, the
+    # built-in palettes), or the default palette if there is no name or no
+    # palette by that name
+    if available is None:
+        available = palettes
+    if name is None:
+        return DEFAULT_PALETTE, available[DEFAULT_PALETTE]
+    key = name.strip().lower()
+    if key not in available:
         log.error(f"Unknown palette: {name}.  Using the default {DEFAULT_PALETTE} palette")
-        return DEFAULT_PALETTE, palettes[DEFAULT_PALETTE]
-    return key, palettes[key]
+        return DEFAULT_PALETTE, available[DEFAULT_PALETTE]
+    return key, available[key]
 
 # properties in a style attribute whose values are colors
 _style_color_properties = {'color', 'fill', 'stroke'}

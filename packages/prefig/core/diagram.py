@@ -42,11 +42,6 @@ class Diagram:
         self.prefix = prefix
         self.caption = ""
 
-        # the color palette applied to the finished SVG
-        self.palette_name, self.palette = palettes.get_palette(
-            diagram_element.get('palette')
-        )
-
         # the original source may be modified while parsing
         # We will make a copy along with a dictionary linking
         # the copied elements to the original elements.
@@ -168,8 +163,21 @@ class Diagram:
         # read in defaults from publication file
         self.external = None
         self.defaults = {}
+        # palettes available to this diagram: the built-in ones plus any
+        # the publication file defines
+        self.palettes = palettes.builtin_palettes()
+        default_palette = None
         if publication is not None:
             for subelement in publication:
+                if subelement.tag == 'define-palette':
+                    palettes.define_palette(subelement, self.palettes)
+                    continue
+                if subelement.tag == 'palette':
+                    # used when the author doesn't give @palette
+                    default_palette = subelement.get('name', None)
+                    if default_palette is None:
+                        log.error('<palette> in publication file needs a @name')
+                    continue
                 if subelement.tag == 'external-root':
                     log.warning('<external-root> in publication file is deprecated')
                     log.warning('Use <directories> instead')
@@ -187,6 +195,13 @@ class Diagram:
                 data_directory = directories.get('data', None)
                 if data_directory is not None:
                     self.external = data_directory
+
+        # the color palette applied to the finished SVG
+        if diagram_element.get('palette') is None and default_palette is not None:
+            diagram_element.set('palette', default_palette)
+        self.palette_name, self.palette = palettes.get_palette(
+            diagram_element.get('palette'), self.palettes
+        )
 
         templates = self.diagram_element.xpath('.//templates')
         if len(templates) > 0:
