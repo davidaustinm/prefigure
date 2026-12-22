@@ -122,6 +122,7 @@ pub fn infinite_line(
 
 /// The <line> handler.
 pub fn line(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     // A caller (e.g. <poset>) may have precomputed the endpoints and stashed
     // them as source data; those win over any @endpoints/@p1/@p2 attribute.
     let endpoints_data = diagram.get_source_data(element, "endpoints");

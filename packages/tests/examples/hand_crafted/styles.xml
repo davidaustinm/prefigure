@@ -1,0 +1,20 @@
+<diagram dimensions="(300,200)" margins="5">
+  <define-style name="primary" stroke="blue" thickness="3" dash="6 4"/>
+  <define-style name="secondary" stroke="red" thickness="1"
+                tactile-thickness="4"/>
+  <define-style name="filled" fill="lightgray"/>
+  <definition>styles=['primary', 'secondary']</definition>
+  <coordinates bbox="(0,0,6,4)">
+    <!-- a style by name -->
+    <line p1="(0,0)" p2="(2,4)" apply-styles="primary"/>
+    <!-- an explicit attribute overrides the style -->
+    <line p1="(0,4)" p2="(2,0)" apply-styles="primary" stroke="green"/>
+    <!-- a style chosen by an expression -->
+    <repeat parameter="k=0..1">
+      <circle center="(3,1+2*k)" radius="0.6" apply-styles="styles[k]"/>
+    </repeat>
+    <!-- several styles, applied in order -->
+    <rectangle lower-left="(4.5,1)" dimensions="(1,2)"
+               apply-styles="secondary filled"/>
+  </coordinates>
+</diagram>

@@ -11,6 +11,7 @@ log = logging.getLogger('prefigure')
 separation_tolerance = 5
 
 def parametric_curve(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     try:
         f = un.valid_eval(element.get('function'))

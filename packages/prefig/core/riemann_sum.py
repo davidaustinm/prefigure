@@ -11,6 +11,7 @@ log = logging.getLogger('prefigure')
 # Add a graphical element describing a Riemann sum
 # left, right, midpoint, trapezoid, simpsons, upper, lower, samples
 def riemann_sum(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     diagram.add_id(element, element.get('id'))
     element_id = element.get('id')
 

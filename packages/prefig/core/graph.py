@@ -15,6 +15,8 @@ log = logging.getLogger('prefigure')
 # We'll set up an SVG path element by sampling the graph
 # on an equally spaced mesh
 def graph(element, diagram, parent, outline_group = None):
+    diagram.apply_styles(element)
+
     polar = element.get('coordinates', 'cartesian') == 'polar'
     # by default, the domain is the width of the bounding box
     bbox = diagram.bbox()

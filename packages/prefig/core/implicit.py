@@ -10,6 +10,7 @@ log = logging.getLogger('prefigure')
 
 # add an implicit curve to a diagram
 def implicit_curve(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     ImplicitCurve(element, diagram, parent, outline_group)
 
 class QuadTree():

@@ -15,6 +15,7 @@ np.seterr(divide="ignore", invalid="ignore")
 
 # Add a graphical element for slope fields
 def slope_field(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     try:
         f = un.valid_eval(element.get('function'))
@@ -115,6 +116,7 @@ def slope_field(element, diagram, parent, outline_group):
 
 # Add a graphical element for slope fields
 def vector_field(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     try:
         f = un.valid_eval(element.get('function'))

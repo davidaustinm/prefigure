@@ -42,6 +42,7 @@ fn rotate_vec(v: Point, theta: f64) -> Point {
 
 #[allow(clippy::too_many_lines)]
 pub fn network(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     // expand any repeat elements before processing nodes and edges
     for repeat_el in xml::find_all(element, "repeat") {
         let group_el = xml::sub_element(element, "g");
@@ -826,6 +827,7 @@ struct PosetDefaults {
 /// relation, then hand a synthesized <coordinates> element off for rendering.
 #[allow(clippy::too_many_lines)]
 pub fn poset(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let structure = element.borrow().get("covers");
     let poset_struct = match structure
         .as_deref()

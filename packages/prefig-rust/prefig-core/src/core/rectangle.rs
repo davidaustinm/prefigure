@@ -7,6 +7,7 @@ use crate::core::utilities::{self as util, pt2str};
 use crate::xml::{self, El};
 
 pub fn rectangle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let ll_attr = element.borrow().get_or("lower-left", "(0,0)");
     let dims_attr = element.borrow().get_or("dimensions", "(1,1)");
     let center_attr = element.borrow().get("center");

@@ -37,5 +37,6 @@ def circuit(element, diagram, parent, outline_group):
         if function is None:
             log.error(f"{child.tag} element is not allowed in a <circuit>")
             continue
+        diagram.apply_styles(child)
         function(child, diagram, parent, data)
 

@@ -433,6 +433,7 @@ pub fn plot_de_solution(
     parent: &El,
     outline_group: Option<&El>,
 ) {
+    diagram.apply_styles(element);
     let solution = if element.borrow().get("function").is_some() {
         element.borrow_mut().set("name", "__de_solution");
         de_solve(element, diagram, parent, None);

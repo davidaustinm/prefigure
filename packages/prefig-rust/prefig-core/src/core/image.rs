@@ -38,6 +38,7 @@ pub fn qr_code(
     parent: &El,
     outline_group: Option<&El>,
 ) -> Result<(), String> {
+    diagram.apply_styles(element);
     let Some(text) = element.borrow().text.clone() else {
         log::error!("A <qr-code> element needs text");
         return Ok(());
@@ -165,6 +166,7 @@ pub fn image(
     parent: &El,
     outline_group: Option<&El>,
 ) -> Result<(), String> {
+    diagram.apply_styles(element);
     if element.borrow().children.is_empty() {
         log::error!("An <image> must contain content to replace the image in a tactile build");
         return Ok(());

@@ -148,6 +148,7 @@ def get_alignment_from_direction(direction):
 # the diagram after all the other components have been processed.
 
 def label(element, diagram, parent, outline_group=None):
+    diagram.apply_styles(element)
 
     # Define a group to hold the label.  
     group = ET.Element('g')

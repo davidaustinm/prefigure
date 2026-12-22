@@ -9,6 +9,7 @@ use crate::xml::{self, El};
 use std::rc::Rc;
 
 pub fn riemann_sum(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let id = element.borrow().get("id");
     diagram.add_id(element, id.as_deref());
     let element_id = element.borrow().get_or("id", "none");

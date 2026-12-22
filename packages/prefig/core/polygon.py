@@ -45,6 +45,7 @@ def parse_points(element):
 # Process a polygon tag into a graphical component
 def polygon(element, diagram, parent,
             outline_group, points = None, arrow_points = None):
+    diagram.apply_styles(element)
     if diagram.output_format() == 'tactile':
         if element.get('stroke') is not None:
             element.set('stroke', 'black')
@@ -159,6 +160,7 @@ def polygon(element, diagram, parent,
         parent.append(path)
 
 def spline(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     points = element.get('points', None)
     if points is None:
         log.error('A spline element needs a @points attribute')
@@ -217,6 +219,7 @@ def spline(element, diagram, parent, outline_group):
             points=curve, arrow_points = arrow_curve)
 
 def triangle(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     try:
         vertices = un.valid_eval(element.get('vertices'))
     except:

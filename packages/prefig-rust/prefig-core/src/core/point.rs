@@ -7,6 +7,7 @@ use crate::value::py_str;
 use crate::xml::{self, El};
 
 pub fn point(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let p_attr = element.borrow().get("p");
     // A caller (e.g. <poset>) may have precomputed the point's location and
     // stashed it as source data; that wins over the @p attribute.

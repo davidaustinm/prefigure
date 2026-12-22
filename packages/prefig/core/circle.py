@@ -14,6 +14,7 @@ log = logging.getLogger('prefigure')
 
 # Add graphical elements related to circles
 def circle(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     try:
         center = un.valid_eval(element.get('center'))
@@ -70,6 +71,7 @@ def finish_outline(element, diagram, parent):
                            parent)    
 
 def ellipse(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     try:
         center = un.valid_eval(element.get('center'))
@@ -123,6 +125,7 @@ def ellipse(element, diagram, parent, outline_group):
         parent.append(circle)
 
 def arc(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
 
     if diagram.output_format() == 'tactile':
         if element.get('stroke') is not None:
@@ -255,6 +258,7 @@ def make_path(diagram,
 
 # Alexei's angle marker
 def angle(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     has_label = label.has_label(element)
 
     element.set('stroke', element.get('stroke', 'black'))

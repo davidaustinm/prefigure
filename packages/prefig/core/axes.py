@@ -778,6 +778,7 @@ def label_text(x, commas, diagram):
     return r'\text{' + prefix + text + r'}'
 
 def tick_mark(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     axis = element.get('axis', 'horizontal')
     tactile = diagram.output_format() == 'tactile'
     location = un.valid_eval(element.get('location', '0'))
@@ -904,6 +905,7 @@ def get_axes():
     return axes_object
 
 def axes(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     global axes_object
     axes_object = Axes(element, diagram, parent)
     

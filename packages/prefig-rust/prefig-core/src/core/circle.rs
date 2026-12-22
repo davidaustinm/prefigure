@@ -7,6 +7,7 @@ use crate::core::utilities::{self as util, pt2str};
 use crate::xml::{self, El};
 
 pub fn circle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let center_attr = element.borrow().get("center");
     let Some(center) = eval_point(diagram, center_attr.as_deref()) else {
         log::error!("Error in <circle> parsing center={center_attr:?}");
@@ -60,6 +61,7 @@ pub fn circle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: O
 }
 
 pub fn ellipse(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let center_attr = element.borrow().get("center");
     let Some(center) = eval_point(diagram, center_attr.as_deref()) else {
         log::error!("Error in <ellipse> parsing center={center_attr:?}");
@@ -132,6 +134,7 @@ pub fn ellipse(element: &El, diagram: &mut Diagram, parent: &El, outline_group: 
 }
 
 pub fn arc(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     if diagram.output_format() == "tactile" {
         if element.borrow().get("stroke").is_some() {
             element.borrow_mut().set("stroke", "black");
@@ -252,6 +255,7 @@ pub fn arc(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opti
 
 /// The angle-marker handler (circle.angle in Python).
 pub fn angle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     use crate::core::math_utilities::{dot, normalize};
     use crate::core::{arrow, label};
 

@@ -10,6 +10,7 @@ import logging
 log = logging.getLogger('prefigure')
 
 def scatter(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     points = None
     data = element.get('data', None)
     if data is not None:
@@ -61,6 +62,8 @@ def scatter(element, diagram, parent, outline_group):
     tags.parse_element(element, diagram, parent, outline_group)
 
 def histogram(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
+
     data = element.get('data', None)
     if data is None:
         log.error('A <histogram> needs a @data attribute')

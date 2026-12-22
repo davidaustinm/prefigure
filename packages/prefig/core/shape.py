@@ -58,6 +58,7 @@ def define(element, diagram, parent, outline_group):
 
 # Process a shape tag
 def shape(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     reference = element.get('shapes', None)
     if reference is None:
         reference = element.get('shape', None)

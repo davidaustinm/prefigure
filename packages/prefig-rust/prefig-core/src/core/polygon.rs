@@ -72,6 +72,7 @@ pub fn polygon(
     points: Option<Vec<Point>>,
     arrow_points: Option<Vec<Point>>,
 ) {
+    diagram.apply_styles(element);
     if diagram.output_format() == "tactile" {
         if element.borrow().get("stroke").is_some() {
             element.borrow_mut().set("stroke", "black");
@@ -247,6 +248,7 @@ fn parse_spline_points(element: &El, diagram: &mut Diagram) -> Option<Vec<Vec<f6
 }
 
 pub fn spline(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     if element.borrow().get("points").is_none() {
         log::error!("A spline element needs a @points attribute");
         return;
@@ -377,6 +379,7 @@ pub fn spline(element: &El, diagram: &mut Diagram, parent: &El, outline_group: O
 }
 
 pub fn triangle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let vertices_attr = element.borrow().get("vertices").unwrap_or_default();
     let Some(mut vertices) = diagram
         .ctx

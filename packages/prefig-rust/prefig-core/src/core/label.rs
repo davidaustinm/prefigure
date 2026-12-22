@@ -121,6 +121,7 @@ pub fn evaluate_text(text: &str, ctx: &mut ExpressionContext) -> String {
 
 /// The <label> handler: register the label; placement happens after MathJax.
 pub fn label(element: &El, diagram: &mut Diagram, parent: &El, _outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let group = xml::new_element("g");
     diagram.add_label(element, &group);
     let id = element.borrow().get("id");

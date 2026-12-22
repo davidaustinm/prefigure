@@ -17,6 +17,7 @@ type_dict = {'jpg':'jpeg',
              'svg':'svg'}
 
 def image(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     if len(element) == 0:
         log.error("An <image> must contain content to replace the image in a tactile build")
         return;
@@ -125,6 +126,7 @@ def image(element, diagram, parent, outline_group):
     image_el.set('transform', ' '.join(transform_pieces))
     
 def qr_code(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     text = element.text
     if text is None:
         log.error('A <qr-code> element needs text')

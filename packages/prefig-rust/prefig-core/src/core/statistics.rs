@@ -8,6 +8,7 @@ use crate::value::Value;
 use crate::xml::{self, El};
 
 pub fn scatter(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let points: Value;
     let data_name = element.borrow().get("data");
     if let Some(data_name) = data_name {
@@ -87,6 +88,7 @@ pub fn scatter(element: &El, diagram: &mut Diagram, parent: &El, outline_group: 
 }
 
 pub fn histogram(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let Some(data_attr) = element.borrow().get("data") else {
         log::error!("A <histogram> needs a @data attribute");
         return;
