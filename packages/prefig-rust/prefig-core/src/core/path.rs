@@ -28,6 +28,7 @@ pub fn is_path_tag(tag: &str) -> bool {
 }
 
 pub fn path(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     if diagram.output_format() == "tactile" {
         if element.borrow().get("stroke").is_some() {
             element.borrow_mut().set("stroke", "black");

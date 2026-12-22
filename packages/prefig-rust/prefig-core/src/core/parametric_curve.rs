@@ -24,6 +24,7 @@ pub fn parametric_curve(
     parent: &El,
     outline_group: Option<&El>,
 ) {
+    diagram.apply_styles(element);
     let function_attr = element.borrow().get("function").unwrap_or_default();
     let Ok(f) = diagram.ctx.valid_eval(&function_attr) else {
         log::error!("Error in <parametric-curve> defining function={function_attr}");

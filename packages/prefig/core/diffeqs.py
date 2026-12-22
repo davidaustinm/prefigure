@@ -95,6 +95,7 @@ def de_solve(element, diagram, parent, outline_group):
     un.enter_namespace(name, solution)
 
 def plot_de_solution(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     if element.get('function') is not None:
         element.set('name', '__de_solution')
         de_solve(element, diagram, parent, None)

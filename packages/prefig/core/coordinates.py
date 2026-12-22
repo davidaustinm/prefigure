@@ -12,6 +12,7 @@ log = logging.getLogger('prefigure')
 #    into which the new bounding box maps.
 
 def coordinates(element, diagram, root, outline_group):
+    diagram.apply_styles(element)
     ctm, current_bbox = diagram.ctm_bbox()
     destination_str = element.get('destination', None)
     if destination_str is None:

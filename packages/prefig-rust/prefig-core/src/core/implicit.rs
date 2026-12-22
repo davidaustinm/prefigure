@@ -138,6 +138,7 @@ pub fn implicit_curve(
     parent: &El,
     outline_group: Option<&El>,
 ) {
+    diagram.apply_styles(element);
     if diagram.output_format() == "tactile" {
         element.borrow_mut().set("stroke", "black");
     } else {

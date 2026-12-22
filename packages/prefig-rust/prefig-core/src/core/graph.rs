@@ -11,6 +11,7 @@ use crate::value::Value;
 use crate::xml::{self, El};
 
 pub fn graph(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let polar = element.borrow().get_or("coordinates", "cartesian") == "polar";
     let bbox = diagram.bbox();
     let domain_attr = element.borrow().get("domain");

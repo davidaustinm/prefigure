@@ -53,6 +53,7 @@ DefinitionElements =
     Derivative |
     DE-Solution |
     Define-Shapes |
+    Define-Style |
     Read |
     Templates
 
@@ -80,6 +81,13 @@ DE-Solution = element de-solve {
 
 Define-Shapes = element define-shapes {
     ShapeElements+
+}
+
+# a named style carries any attributes it supplies to the elements
+# that apply it with @apply-styles
+Define-Style = element define-style {
+    attribute name {text},
+    attribute * - name {text}*
 }
 
 Read = element read {
@@ -118,6 +126,7 @@ Coordinates = element coordinates {
     attribute aspect-ratio {text}?,
     attribute preserve-y-range {"yes"|"no"}?,
     attribute scales {text}?,
+    attribute apply-styles {text}?,
     (
         DefinitionElements |
         GraphicalElements |
@@ -233,6 +242,7 @@ LabelText = (text | Math | Bold | Italic | Plain | Newline)+
 
 Label = element label {
     attribute at {text}?,
+    attribute apply-styles {text}?,
     attribute anchor {text},
     LabelAttributes,
     LabelText
@@ -240,12 +250,14 @@ Label = element label {
 
 XLabel = element xlabel {
     attribute at {text}?,
+    attribute apply-styles {text}?,
     LabelAttributes,
     LabelText
 }
 
 YLabel = element ylabel {
     attribute at {text}?,
+    attribute apply-styles {text}?,
     LabelAttributes,
     LabelText
 }
@@ -335,6 +347,7 @@ StrokeAttributes =
     attribute dash {text}?,
     attribute cliptobbox {"yes"|"no"}?,
     attribute outline {text}?,
+    attribute apply-styles {text}?,
     TactileStrokeAttributes?
 
 TactileStrokeAttributes =

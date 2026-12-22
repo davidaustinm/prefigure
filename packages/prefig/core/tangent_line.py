@@ -10,7 +10,7 @@ log = logging.getLogger('prefigure')
 
 # Add a graphical element representing the tangent line to a graph
 def tangent(element, diagram, parent, outline_group):
-
+    diagram.apply_styles(element)
     # set up the linear function describing the tangent line
     try:
         function = un.valid_eval(element.get('function'))

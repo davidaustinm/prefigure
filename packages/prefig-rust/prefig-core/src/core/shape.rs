@@ -57,6 +57,7 @@ pub fn define(element: &El, diagram: &mut Diagram, _parent: &El, _outline_group:
 }
 
 pub fn shape(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let reference = element
         .borrow()
         .get("shapes")

@@ -48,7 +48,7 @@ path actually crashes on outlined labels where the Rust port renders correctly.
 | `core/calculus.py` | `core/calculus.rs` | ✅ | |
 | `core/utilities.py` | `core/utilities.rs` | ✅ | |
 | `core/CTM.py` | `core/ctm.rs`, `core/ctm_handlers.rs` | ✅ | |
-| `core/diagram.py` | `core/diagram.rs`, `core/svg11.rs` | ✅ | `svg11` output format ports `svg11_conversion` (href→xlink:href, backward-arrow `arrow-head-start` markers, `auto-start-reverse`→`auto`); parity in `tests/svg11.rs`. Serializes `xlink:href` with one root `xmlns:xlink` rather than lxml's per-element `ns0:` prefixes (same SVG 1.1). |
+| `core/diagram.py` | `core/diagram.rs`, `core/svg11.rs` | ✅ | `svg11` output format ports `svg11_conversion` (href→xlink:href, backward-arrow `arrow-head-start` markers, `auto-start-reverse`→`auto`); parity in `tests/svg11.rs`. Serializes `xlink:href` with one root `xmlns:xlink` rather than lxml's per-element `ns0:` prefixes (same SVG 1.1). Named styles: `<define-style>` (publication file or anywhere in the source) in `Diagram::define_style`; each graphical handler calls `Diagram::apply_styles` first, as in Python (`<circuit>` children aside, since `<circuit>` isn't ported). |
 | `core/parse.py` | `core/parse.rs` | ✅ | |
 | `core/palettes.py` | `core/palettes.rs` | ✅ | `<diagram palette>` applied to the finished SVG in `Diagram::apply_palette` (skipped for tactile); the publication file's `<define-palette>` and `<palette>` are read in `Diagram::new` (tests in `tests/palettes.rs`); also maps the colors of natively rendered text in `labels.placements`, which Python has no counterpart for. |
 | `engine.py` | `engine.rs` | ✅ | `build_from_string`, `build_source`, `build` (file). |

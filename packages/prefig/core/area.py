@@ -10,6 +10,7 @@ log = logging.getLogger('prefigure')
 
 # Area under a graph and between two graphs
 def area_between_curves(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     polar = element.get('coordinates', 'cartesian') == 'polar'
     util.set_attr(element, 'stroke', 'black')
     util.set_attr(element, 'fill', 'lightgray')

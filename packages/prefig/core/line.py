@@ -15,6 +15,7 @@ log = logging.getLogger('prefigure')
 
 # Process a line XML element into an SVG line element
 def line(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     endpts_from_diagram = diagram.get_source_data(element, 'endpoints')
     if endpts_from_diagram is not None:
         endpts = endpts_from_diagram

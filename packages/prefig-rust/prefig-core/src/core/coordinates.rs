@@ -7,6 +7,7 @@ use crate::value::Value;
 use crate::xml::{self, El};
 
 pub fn coordinates(element: &El, diagram: &mut Diagram, root: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let current_bbox = diagram.bbox();
     let destination_attr = element.borrow().get("destination");
     let destination: [f64; 4] = match &destination_attr {

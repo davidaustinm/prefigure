@@ -31,6 +31,7 @@ def is_path_tag(tag):
 
 # Process a path tag into a graphical component
 def path(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     if diagram.output_format() == 'tactile':
         if element.get('stroke') is not None:
             element.set('stroke', 'black')

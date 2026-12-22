@@ -113,6 +113,7 @@ def find_linear_positions(r):
 
 # Add a graphical element for a grid.  All the grid lines sit inside a group
 def grid(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     basis = element.get('basis')
     if basis is not None:
         grid_with_basis(element, diagram, parent, basis, outline_group)
@@ -278,6 +279,7 @@ def grid(element, diagram, parent, outline_group):
 # Adds both a grid and axes with spacings found automatically
 
 def grid_axes(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     id = element.get('id', 'grid-axes')
     id = diagram.prepend_id_prefix(id)
     group = ET.SubElement(parent, 'g',

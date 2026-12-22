@@ -22,6 +22,7 @@ log = logging.getLogger('prefigure')
 
 # Add a graphical element describing a network
 def network(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     # we first expand any repeat elements contained within
     for repeat_el in element.findall('repeat'):
         group_el = ET.SubElement(element, 'g')
@@ -676,6 +677,7 @@ def network(element, diagram, parent, outline_group):
         group.group(element,diagram, parent, outline_group)
 
 def poset(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     try:
         structure = element.get('covers')
         poset_struct = un.valid_eval(structure)

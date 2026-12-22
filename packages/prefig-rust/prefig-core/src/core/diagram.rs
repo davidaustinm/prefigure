@@ -70,6 +70,8 @@ pub struct Diagram {
     saved_data: HashMap<usize, (Point, Point)>,
 
     pub defaults: indexmap::IndexMap<String, El>,
+    // named styles from <define-style>: name -> attributes
+    styles: indexmap::IndexMap<String, indexmap::IndexMap<String, String>>,
     external: Option<String>,
 
     // annotations
@@ -216,6 +218,7 @@ impl Diagram {
             native_label_wrappers: HashMap::new(),
             saved_data: HashMap::new(),
             defaults: indexmap::IndexMap::new(),
+            styles: indexmap::IndexMap::new(),
             external: None,
             annotations_root: None,
             default_annotations: Vec::new(),
@@ -242,6 +245,16 @@ impl Diagram {
             diagram.add_id(&root, Some(&id));
         }
 
+        // <define-style> elements anywhere in the diagram define named styles,
+        // then are removed. These come first since they take precedence over
+        // styles the publication file defines.
+        for style in xml::find_descendants(&diagram_element, "define-style") {
+            diagram.define_style(&style);
+            if let Some(parent) = xml::get_parent(&style) {
+                xml::remove(&parent, &style);
+            }
+        }
+
         // read defaults from the publication file, along with the palettes it
         // defines and the palette to use when the author doesn't give one
         let mut available_palettes = palettes::builtin_palettes();
@@ -252,6 +265,14 @@ impl Diagram {
                 let tag = sub.borrow().tag.clone();
                 if tag == "define-palette" {
                     palettes::define_palette(&sub, &mut available_palettes);
+                    continue;
+                }
+                if tag == "define-style" {
+                    // a style defined in the source takes precedence
+                    let name = sub.borrow().get("name");
+                    if !name.is_some_and(|name| diagram.styles.contains_key(&name)) {
+                        diagram.define_style(&sub);
+                    }
                     continue;
                 }
                 if tag == "palette" {
@@ -763,6 +784,11 @@ impl Diagram {
                 }
             }
 
+            // apply any styles before the publication file's defaults so that
+            // styles take precedence. Handlers apply styles too, for elements
+            // they generate that don't pass through here.
+            self.apply_styles(&child);
+
             // publication-file defaults
             let tag = child.borrow().tag.clone();
             self.apply_defaults(&tag, &child);
@@ -861,6 +887,64 @@ impl Diagram {
     /// diagrams have their own color requirements, so they keep the colors
     /// they were drawn with. Text that a host renders natively (the Typst
     /// plugin) carries its color in `labels.placements`, so map those too.
+    /// Record the named style a `<define-style>` element defines: every
+    /// attribute but `name`. Format-specific attributes (`tactile-stroke`)
+    /// replace the plain ones for the current format.
+    pub fn define_style(&mut self, element: &El) {
+        let Some(name) = element.borrow().get("name") else {
+            log::error!("A <define-style> element needs a name attribute");
+            return;
+        };
+        let prefix = format!("{}-", self.format);
+        let prefixed: Vec<(String, String)> = element
+            .borrow()
+            .attrs
+            .iter()
+            .filter(|(key, _)| key.starts_with(&prefix))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        for (key, value) in prefixed {
+            let mut el = element.borrow_mut();
+            el.set(&key[prefix.len()..], &value);
+            el.pop_attr(&key);
+        }
+
+        let attrs: indexmap::IndexMap<String, String> = element
+            .borrow()
+            .attrs
+            .iter()
+            .filter(|(key, _)| key.as_str() != "name")
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        self.styles.insert(name, attrs);
+    }
+
+    /// Apply the styles named in an element's `apply-styles` attribute: each
+    /// style sets the attributes the element doesn't already have. A name may
+    /// be an expression, such as `styles[k]` inside a `<repeat>`.
+    pub fn apply_styles(&mut self, element: &El) {
+        let Some(styles) = element.borrow_mut().pop_attr("apply-styles") else {
+            return;
+        };
+        for token in styles.split_whitespace() {
+            // a style name may not be in the namespace
+            let style = match self.ctx.valid_eval(token) {
+                Ok(value) => value.to_py_str(),
+                Err(_) => token.to_string(),
+            };
+            let Some(attrs) = self.styles.get(&style) else {
+                log::error!("Attempting to apply an unknown style: {style}");
+                continue;
+            };
+            let mut el = element.borrow_mut();
+            for (key, value) in attrs {
+                if el.get(key).is_none() {
+                    el.set(key, value);
+                }
+            }
+        }
+    }
+
     pub fn apply_palette(&mut self) {
         if self.format == "tactile" || self.palette.is_empty() {
             return;

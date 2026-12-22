@@ -12,6 +12,7 @@ log = logging.getLogger('prefigure')
 
 # Add a graphical element describing a point
 def point(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
     # determine the location and size of the point from the XML element
     try:
         p_data = diagram.get_source_data(element, 'p')

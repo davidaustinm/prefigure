@@ -201,6 +201,7 @@ struct AxesBuilder {
 }
 
 pub fn axes(element: &El, diagram: &mut Diagram, parent: &El, _outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let tactile = diagram.output_format() == "tactile";
     let stroke = element.borrow().get_or("stroke", "black");
     let thickness = element.borrow().get_or("thickness", "2");
@@ -945,6 +946,7 @@ pub fn label_text(x: f64, commas: bool, diagram: &Diagram) -> String {
 
 /// The <tick-mark> handler.
 pub fn tick_mark(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let axis = element.borrow().get_or("axis", "horizontal");
     let tactile = diagram.output_format() == "tactile";
     let location_attr = element.borrow().get_or("location", "0");

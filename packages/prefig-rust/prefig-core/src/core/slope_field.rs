@@ -69,6 +69,7 @@ fn line_template(element: &El, diagram: &Diagram, arrows_default: bool) -> El {
 }
 
 pub fn slope_field(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let Some(f) = get_function(diagram, element) else {
         return;
     };
@@ -174,6 +175,7 @@ pub fn slope_field(element: &El, diagram: &mut Diagram, parent: &El, outline_gro
 }
 
 pub fn vector_field(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let Some(f) = get_function(diagram, element) else {
         return;
     };

@@ -114,6 +114,7 @@
       <ref name="Derivative"/>
       <ref name="DE-Solution"/>
       <ref name="Define-Shapes"/>
+      <ref name="Define-Style"/>
       <ref name="Read"/>
       <ref name="Templates"/>
     </choice>
@@ -165,6 +166,24 @@
       <oneOrMore>
         <ref name="ShapeElements"/>
       </oneOrMore>
+    </element>
+  </define>
+  <!--
+    a named style carries any attributes it supplies to the elements
+    that apply it with @apply-styles
+  -->
+  <define name="Define-Style">
+    <element name="define-style">
+      <attribute name="name"/>
+      <zeroOrMore>
+        <attribute>
+          <anyName>
+            <except>
+              <name ns="">name</name>
+            </except>
+          </anyName>
+        </attribute>
+      </zeroOrMore>
     </element>
   </define>
   <define name="Read">
@@ -240,6 +259,9 @@
       </optional>
       <optional>
         <attribute name="scales"/>
+      </optional>
+      <optional>
+        <attribute name="apply-styles"/>
       </optional>
       <zeroOrMore>
         <choice>
@@ -510,6 +532,9 @@
       <optional>
         <attribute name="at"/>
       </optional>
+      <optional>
+        <attribute name="apply-styles"/>
+      </optional>
       <attribute name="anchor"/>
       <ref name="LabelAttributes"/>
       <ref name="LabelText"/>
@@ -520,6 +545,9 @@
       <optional>
         <attribute name="at"/>
       </optional>
+      <optional>
+        <attribute name="apply-styles"/>
+      </optional>
       <ref name="LabelAttributes"/>
       <ref name="LabelText"/>
     </element>
@@ -528,6 +556,9 @@
     <element name="ylabel">
       <optional>
         <attribute name="at"/>
+      </optional>
+      <optional>
+        <attribute name="apply-styles"/>
       </optional>
       <ref name="LabelAttributes"/>
       <ref name="LabelText"/>
@@ -730,6 +761,9 @@
     </optional>
     <optional>
       <attribute name="outline"/>
+    </optional>
+    <optional>
+      <attribute name="apply-styles"/>
     </optional>
     <optional>
       <ref name="TactileStrokeAttributes"/>

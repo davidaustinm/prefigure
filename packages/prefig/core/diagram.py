@@ -163,6 +163,16 @@ class Diagram:
         # read in defaults from publication file
         self.external = None
         self.defaults = {}
+        self.styles = {}
+
+        # but first we set up styles from the source since
+        # these take precedence
+        styles = self.diagram_element.xpath('.//define-style')
+        if len(styles) > 0:
+            for style in styles:
+                self.define_style(style)
+                style.getparent().remove(style)
+
         # palettes available to this diagram: the built-in ones plus any
         # the publication file defines
         self.palettes = palettes.builtin_palettes()
@@ -171,6 +181,11 @@ class Diagram:
             for subelement in publication:
                 if subelement.tag == 'define-palette':
                     palettes.define_palette(subelement, self.palettes)
+                    continue
+                if subelement.tag == 'define-style':
+                    # a style defined in the source takes precedence
+                    if subelement.get('name', None) not in self.styles:
+                        self.define_style(subelement)
                     continue
                 if subelement.tag == 'palette':
                     # used when the author doesn't give @palette
@@ -512,6 +527,43 @@ class Diagram:
             text_element.set('y', util.float2str(y))
             text_element.set('font-family', "Braille29")
             text_element.set('font-size', "29px")
+
+    def define_style(self, element):
+        name = element.get('name', None)
+        if name is None:
+            log.error("A <define-style> element needs a name attribute")
+            return
+        attrs = {}
+        prefix = self.format + '-'
+        for key, value in element.items():
+            if key.startswith(prefix):
+                element.set(key[len(prefix):], value)
+                element.attrib.pop(key)
+
+        for key, value in element.items():
+            if key == 'name':
+                continue
+            attrs[key] = value
+        self.styles[name] = attrs
+
+    def apply_styles(self, element):
+        styles = element.get('apply-styles', None)
+        if styles is None:
+            return
+        element.attrib.pop('apply-styles')
+        for style in styles.split():
+            try:
+                style = str(un.valid_eval(style))
+            except:
+                # a style name may not be in the namespace
+                pass
+            attrs = self.styles.get(style, None)
+            if attrs is None:
+                log.error(f"Attempting to apply an unknown style: {style}")
+                continue
+            for key, value in attrs.items():
+                if element.get(key, None) is None:
+                    element.set(key, value)
         
     def apply_palette(self):
         # replace color names in the finished SVG using the palette.
@@ -643,6 +695,11 @@ class Diagram:
                     log.error("  We will substitute disallowed characters to make the id EPUB compliant")
                     log.error("  Search for EPUB in the PreFigure documentation at https://prefigure.org")
                     child.set('id', repeat.epub_clean(child_id))
+
+            # apply any styles before the publication file's defaults so
+            # that styles take precedence.  Handlers apply styles too, for
+            # elements they generate that don't pass through here.
+            self.apply_styles(child)
 
             # see if the publication flie has any defaults
             defaults = self.defaults.get(child.tag, None)

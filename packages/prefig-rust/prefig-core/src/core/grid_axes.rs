@@ -133,6 +133,7 @@ fn find_linear_positions(r: (f64, f64, f64)) -> Vec<f64> {
 }
 
 pub fn grid(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let basis = element.borrow().get("basis");
     if let Some(basis) = basis {
         grid_with_basis(element, diagram, parent, &basis, outline_group);
@@ -370,6 +371,7 @@ pub fn grid(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opt
 
 /// <grid-axes>: a grid and axes with automatic spacing, wrapped in a group.
 pub fn grid_axes(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let id = element.borrow().get_or("id", "grid-axes");
     let id = diagram.prepend_id_prefix(&id);
     let group = xml::sub_element(parent, "g");

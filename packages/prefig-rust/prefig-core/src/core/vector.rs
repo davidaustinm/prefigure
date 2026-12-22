@@ -7,6 +7,7 @@ use crate::value::Value;
 use crate::xml::{self, El};
 
 pub fn vector(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
+    diagram.apply_styles(element);
     let v_attr = element.borrow().get("v");
     let Some(v) = v_attr
         .as_deref()

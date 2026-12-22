@@ -13,6 +13,8 @@ log = logging.getLogger('prefigure')
 
 # Add a graphical element describing a vector
 def vector(element, diagram, parent, outline_group):
+    diagram.apply_styles(element)
+
     # v describes the mathematical vector (displacement),
     # which is scaled by scale-length, tail is the location of
     # the tail

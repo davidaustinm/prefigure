@@ -11,6 +11,7 @@ log = logging.getLogger('prefigure')
 
 # Process a rectangle tag
 def rectangle(element, diagram, parent, outline_group=None):
+    diagram.apply_styles(element)
 
     # An author may specifiy either the lower-left corner or the center
     try:

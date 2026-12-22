@@ -12,6 +12,7 @@ pub fn area_between_curves(
     parent: &El,
     outline_group: Option<&El>,
 ) {
+    diagram.apply_styles(element);
     let polar = element.borrow().get_or("coordinates", "cartesian") == "polar";
     util::set_attr(element, "stroke", "black", &mut diagram.ctx);
     util::set_attr(element, "fill", "lightgray", &mut diagram.ctx);
