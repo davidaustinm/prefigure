@@ -153,8 +153,81 @@ def test_builtin_palettes_are_not_changed_by_definitions():
 def test_grayscale_palette():
     pub = '<prefigure><palette name="grayscale"/></prefigure>'
     assert strokes(build(diagram(), pub)) == ["#333", "#777", "highlight"]
+    # grayscale maps every common hue, though some grays are close
     gray = palettes.palettes["grayscale"]
-    assert [gray[c] for c in ("blue", "orange", "red", "green", "lightgray")] == [
-        "#333", "#555", "#777", "#aaa", "#ccc",
+    assert [gray[c] for c in palettes.COMMON_HUES] == [
+        "#333", "#777", "#aaa", "#555", "#444", "#bbb", "#999",
     ]
-    assert "purple" not in gray
+    assert gray["lightgray"] == "#ccc"
+
+
+# The 147 SVG 1.1 color keywords
+SVG_COLOR_NAMES = set("""
+    aliceblue antiquewhite aqua aquamarine azure beige bisque black
+    blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse
+    chocolate coral cornflowerblue cornsilk crimson cyan darkblue
+    darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki
+    darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon
+    darkseagreen darkslateblue darkslategray darkslategrey darkturquoise
+    darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick
+    floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod
+    gray green greenyellow grey honeydew hotpink indianred indigo ivory
+    khaki lavender lavenderblush lawngreen lemonchiffon lightblue
+    lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen
+    lightgrey lightpink lightsalmon lightseagreen lightskyblue
+    lightslategray lightslategrey lightsteelblue lightyellow lime
+    limegreen linen magenta maroon mediumaquamarine mediumblue
+    mediumorchid mediumpurple mediumseagreen mediumslateblue
+    mediumspringgreen mediumturquoise mediumvioletred midnightblue
+    mintcream mistyrose moccasin navajowhite navy oldlace olive
+    olivedrab orange orangered orchid palegoldenrod palegreen
+    paleturquoise palevioletred papayawhip peachpuff peru pink plum
+    powderblue purple red rosybrown royalblue saddlebrown salmon
+    sandybrown seagreen seashell sienna silver skyblue slateblue
+    slategray slategrey snow springgreen steelblue tan teal thistle
+    tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+""".split())
+
+
+def test_every_palette_name_is_an_svg_color():
+    # switching back to the svg palette must leave valid colors
+    assert len(SVG_COLOR_NAMES) == 147
+    for name, palette in palettes.palettes.items():
+        for color in palette:
+            assert color in SVG_COLOR_NAMES, f"{name}: {color}"
+
+
+def test_common_names_are_svg_colors():
+    for color in palettes.COMMON_HUES + palettes.COMMON_NEUTRALS:
+        assert color in SVG_COLOR_NAMES, color
+
+
+def test_okabe_ito_maps_every_common_hue():
+    okabe_ito = palettes.palettes["okabe-ito"]
+    assert all(hue in okabe_ito for hue in palettes.COMMON_HUES)
+
+
+def test_common_hues_stay_distinct():
+    # within a palette, different common hues give different colors, so a
+    # diagram keeps its distinctions under any palette (grayscale has too
+    # few usable grays for this)
+    for name, palette in palettes.palettes.items():
+        if name == "grayscale":
+            continue
+        mapped = [palette[hue] for hue in palettes.COMMON_HUES if hue in palette]
+        assert len(mapped) == len(set(mapped)), name
+
+
+def test_palette_coverage():
+    # the common hues each palette leaves to their SVG colors
+    missing = {
+        name: [hue for hue in palettes.COMMON_HUES if hue not in palette]
+        for name, palette in palettes.palettes.items()
+        if name != "svg"
+    }
+    assert missing == {
+        "okabe-ito": [],
+        "tol": ["orange"],
+        "ibm": ["green", "skyblue"],
+        "grayscale": [],
+    }

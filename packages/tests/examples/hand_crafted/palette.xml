@@ -12,6 +12,6 @@
     <circle center="(5,3)" radius="0.5"
             stroke="#123456" fill="cornflowerblue"/>
     <!-- a colored math label -->
-    <label anchor="(2,0.5)"><m color="magenta">x^2</m></label>
+    <label anchor="(2,0.5)"><m color="purple">x^2</m></label>
   </coordinates>
 </diagram>
