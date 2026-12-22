@@ -12,15 +12,32 @@ log = logging.getLogger('prefigure')
 #
 # The default palette, "svg", changes nothing.  Each of the others focuses
 # on a handful of colors that are distinguishable by people with color
-# vision deficiencies, plus grays.  An author who chooses
-# one of these palettes accepts its limited set of colors.
+# vision deficiencies, plus grays.
+#
+# The palettes share a common set of color names, so that a diagram using
+# only these names can be drawn with any palette.  The hues are named
+# after the Okabe-Ito colors, which the okabe-ito palette maps in full;
+# the other palettes map as many as they can, and a name a palette doesn't
+# map keeps its SVG color.  Within each palette but grayscale, different
+# common names give different colors.
+#
+# A palette may also give colors that don't fit the common set their own
+# names.  Every name in every palette is an SVG color name, so switching
+# back to svg, or to a palette without that name, still gives a valid
+# color.
 #
 # Names are matched without regard to case, as in SVG.
 
 DEFAULT_PALETTE = 'svg'
 
+# the common color names: hues, then neutrals
+COMMON_HUES = ['blue', 'red', 'green', 'orange', 'purple', 'yellow', 'skyblue']
+COMMON_NEUTRALS = ['black', 'white', 'gray', 'grey', 'lightgray',
+                   'lightgrey', 'darkgray', 'darkgrey']
+
 # the grays PreFigure already uses (see utilities.colors), so that gray
-# means the same thing whatever palette is active
+# means the same thing whatever palette is active.  Black and white keep
+# their SVG values.
 _grays = {
     'gray': '#777',
     'grey': '#777',
@@ -30,64 +47,55 @@ _grays = {
     'darkgrey': '#333',
 }
 
-# Okabe and Ito, "Color Universal Design" (2002)
+# Okabe and Ito, "Color Universal Design" (2002).  Its seven colors (plus
+# black) are the common hues.
 _okabe_ito = {
-    'orange': '#E69F00',
-    'skyblue': '#56B4E9',
-    'cyan': '#56B4E9',
-    'lightblue': '#56B4E9',
-    'bluishgreen': '#009E73',
-    'green': '#009E73',
-    'yellow': '#F0E442',
     'blue': '#0072B2',
-    'vermillion': '#D55E00',
-    'red': '#D55E00',
-    'reddishpurple': '#CC79A7',
-    'purple': '#CC79A7',
-    'magenta': '#CC79A7',
+    'red': '#D55E00',       # vermillion
+    'green': '#009E73',     # bluish green
+    'orange': '#E69F00',
+    'purple': '#CC79A7',    # reddish purple
+    'yellow': '#F0E442',
+    'skyblue': '#56B4E9',
 }
 
-# Paul Tol's "muted" scheme.  It has no orange, so orange keeps its
-# SVG meaning.
+# Paul Tol's "muted" scheme.  It has no orange, so orange keeps its SVG
+# color.  Its teal and wine don't fit the common set, so they have their
+# own names.
 _tol = {
-    'indigo': '#332288',
-    'blue': '#332288',
+    'blue': '#332288',      # indigo
+    'red': '#CC6677',       # rose
     'green': '#117733',
-    'teal': '#44AA99',
-    'cyan': '#88CCEE',
-    'lightblue': '#88CCEE',
-    'sand': '#DDCC77',
-    'yellow': '#DDCC77',
-    'rose': '#CC6677',
-    'red': '#CC6677',
     'purple': '#AA4499',
-    'magenta': '#AA4499',
-    'wine': '#882255',
+    'yellow': '#DDCC77',    # sand
+    'skyblue': '#88CCEE',   # cyan
+    'teal': '#44AA99',
+    'mediumvioletred': '#882255',   # wine
 }
 
-# IBM Design Library.  It has no green, so green keeps its SVG meaning,
-# and red uses the palette's magenta.
+# IBM Design Library.  It has five colors, with no green or sky blue, so
+# those keep their SVG colors.
 _ibm = {
-    'ultramarine': '#648FFF',
-    'blue': '#648FFF',
-    'indigo': '#785EF0',
-    'purple': '#785EF0',
-    'magenta': '#DC267F',
-    'red': '#DC267F',
+    'blue': '#648FFF',      # ultramarine
+    'red': '#DC267F',       # magenta
     'orange': '#FE6100',
-    'gold': '#FFB000',
-    'yellow': '#FFB000',
+    'purple': '#785EF0',    # indigo
+    'yellow': '#FFB000',    # gold
 }
 
-# Grays for print.  Thin lines stay distinguishable at only about three
-# or four gray levels, so the most-used colors get the widest spread, from
-# dark to light.  Light fills such as lightgray stay light.  To tell
-# curves apart reliably, combine this with different dash patterns.
+# Grays for print.  Thin lines stay distinguishable at only a few gray
+# levels, so some hues get close or equal grays (red and gray are both
+# #777); the most-used hues get the widest spread.  Light fills such as
+# lightgray stay light.  Use styles with different dash patterns as well
+# to tell curves apart.
 _grayscale = {
     'blue': '#333',
+    'purple': '#444',
     'orange': '#555',
     'red': '#777',
+    'skyblue': '#999',
     'green': '#aaa',
+    'yellow': '#bbb',
 }
 
 # the built-in palettes.  A publication file can add more with
