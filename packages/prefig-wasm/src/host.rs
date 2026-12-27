@@ -1,9 +1,10 @@
-//! Bridge between prefig-core's label traits and the browser's
-//! `PrefigBrowserApi` object (see
+//! Bridge between prefig-core's label and file traits, and its log, and the
+//! browser's `PrefigBrowserApi` object (see
 //! packages/playground/src/worker/compat-api.ts). All calls are
 //! synchronous, matching how the Python version used the same object.
 
-use js_sys::{Function, Reflect};
+use js_sys::{Function, Reflect, Uint8Array};
+use prefig_core::core::files::FileReader;
 use prefig_core::core::label_tools::{
     BrailleTranslator, FontData, LabelState, MathLabels, TextMeasurements,
 };
@@ -38,6 +39,56 @@ fn call_method(method: &str, args: &[JsValue]) -> Option<JsValue> {
         js_args.push(a);
     }
     Reflect::apply(&f, &api, &js_args).ok()
+}
+
+/// The files a diagram reads, from the host's optional `readFile(name)`. It
+/// returns a string or a Uint8Array, and anything else means there is no such file.
+pub struct HostFiles;
+
+impl FileReader for HostFiles {
+    fn read(&self, path: &str) -> Option<Vec<u8>> {
+        let contents = call_method("readFile", &[JsValue::from_str(path)])?;
+        if let Some(text) = contents.as_string() {
+            return Some(text.into_bytes());
+        }
+        Some(contents.dyn_into::<Uint8Array>().ok()?.to_vec())
+    }
+}
+
+/// Sends PreFigure's log to the host's optional `log(level, message)`, where
+/// `level` is "error" or "warning". Python shows the same two levels by default.
+struct HostLog;
+
+impl log::Log for HostLog {
+    fn enabled(&self, metadata: &log::Metadata) -> bool {
+        metadata.level() <= log::Level::Warn && metadata.target().starts_with("prefig")
+    }
+
+    fn log(&self, record: &log::Record) {
+        if !self.enabled(record.metadata()) {
+            return;
+        }
+        let level = match record.level() {
+            log::Level::Error => "error",
+            _ => "warning",
+        };
+        call_method(
+            "log",
+            &[
+                JsValue::from_str(level),
+                JsValue::from_str(&record.args().to_string()),
+            ],
+        );
+    }
+
+    fn flush(&self) {}
+}
+
+/// Safe to call again: only the first call installs the logger.
+pub fn init_log() {
+    if log::set_logger(&HostLog).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+    }
 }
 
 /// The label services for a WASM build, all backed by the host object.

@@ -2,6 +2,7 @@
 //! coordinate-transform stack, ids, defs/reusables, labels, and annotations.
 
 use crate::core::ctm::{AxisScale, CTM};
+use crate::core::files::FileReader;
 use crate::core::label::LabelState;
 use crate::core::utilities::float2str;
 use crate::core::{label, palettes, repeat, tags};
@@ -26,6 +27,8 @@ fn epub_id_ok(id: &str) -> bool {
 pub struct Diagram {
     pub ctx: ExpressionContext,
     pub labels: LabelState,
+    /// Where `<read>` and `<image>` get their files.
+    pub files: Box<dyn FileReader>,
 
     pub diagram_element: El,
     pub filename: String,
@@ -124,6 +127,7 @@ impl Diagram {
         environment: &str,
         labels: LabelState,
         prefix: Option<&str>,
+        files: Box<dyn FileReader>,
     ) -> Diagram {
         let root = xml::new_element("svg");
         root.borrow_mut().set("xmlns", "http://www.w3.org/2000/svg");
@@ -193,6 +197,7 @@ impl Diagram {
         let mut diagram = Diagram {
             ctx: ExpressionContext::new(),
             labels,
+            files,
             diagram_element: diagram_element.clone(),
             filename: filename.to_string(),
             diagram_number,

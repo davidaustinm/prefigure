@@ -1,6 +1,7 @@
 //! Port of prefig/core/parse.py: build a Diagram from a <diagram> element.
 
 use crate::core::diagram::Diagram;
+use crate::core::files::FileReader;
 use crate::core::label::LabelState;
 use crate::xml::{self, El};
 use std::collections::HashSet;
@@ -17,6 +18,7 @@ pub fn mk_diagram(
     environment: &str,
     labels: LabelState,
     prefix: Option<&str>,
+    files: Box<dyn FileReader>,
 ) -> Result<(String, Option<String>), String> {
     let mut diagram = Diagram::new(
         element.clone(),
@@ -28,6 +30,7 @@ pub fn mk_diagram(
         environment,
         labels,
         prefix,
+        files,
     );
 
     log::debug!("Initializing PreFigure diagram");

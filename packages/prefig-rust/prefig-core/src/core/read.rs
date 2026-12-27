@@ -58,8 +58,12 @@ fn load_csv(element: &El, diagram: &mut Diagram, path: &str, name: &str) {
         })
         .unwrap_or_default();
 
-    let Ok(content) = std::fs::read_to_string(path) else {
+    let Some(bytes) = diagram.files.read(path) else {
         log::error!("Unable to read the data file {path}");
+        return;
+    };
+    let Ok(content) = String::from_utf8(bytes) else {
+        log::error!("The data file {path} is not UTF-8 text");
         return;
     };
 

@@ -4,7 +4,8 @@
 //! the Python `prefig.engine.build_from_string` that the playground calls under
 //! Pyodide today. Math rendering, braille, and text measurement are delegated
 //! to a host object (the playground's `PrefigBrowserApi`) supplied once via
-//! `set_host_api`.
+//! `set_host_api`. The same object supplies the files a diagram reads and
+//! receives what PreFigure logs.
 
 use prefig_core::evaluator::ExpressionContext;
 use prefig_core::value::Value;
@@ -24,6 +25,7 @@ pub fn version() -> String {
 #[wasm_bindgen]
 pub fn set_host_api(api: JsValue) {
     host::set_host_api(api);
+    host::init_log();
 }
 
 /// Build a diagram from PreFigure XML source. `format` is "svg" or "tactile".
@@ -31,9 +33,17 @@ pub fn set_host_api(api: JsValue) {
 #[wasm_bindgen]
 pub fn build_from_string(format: &str, source: &str) -> Result<JsValue, JsError> {
     let labels = host::label_state(format);
-    let (svg, annotations) =
-        prefig_core::engine::build_from_string(format, source, "pyodide", labels)
-            .map_err(|e| JsError::new(&e))?;
+    let (svg, annotations) = prefig_core::engine::build_source_with_files(
+        format,
+        source,
+        "prefig",
+        "pyodide",
+        labels,
+        None,
+        false,
+        Box::new(host::HostFiles),
+    )
+    .map_err(|e| JsError::new(&e))?;
 
     let result = js_sys::Object::new();
     js_sys::Reflect::set(&result, &"svg".into(), &svg.into())

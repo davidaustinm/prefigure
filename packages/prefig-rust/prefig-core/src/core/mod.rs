@@ -13,6 +13,7 @@ pub mod ctm_handlers;
 pub mod definition;
 pub mod diagram;
 pub mod diffeqs;
+pub mod files;
 pub mod graph;
 pub mod grid_axes;
 pub mod group;
