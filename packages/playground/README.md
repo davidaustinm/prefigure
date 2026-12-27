@@ -2,6 +2,14 @@
 
 An in-browser playground for PreFigure.
 
+## Data files
+
+The **Data Files** button adds files for a diagram to use: a table for `<read>` or
+a picture for `<image>`, by the name each file has on your computer. They are kept
+in the page's memory, so they never leave the browser and are gone on a reload, and
+a share link doesn't carry them. Every engine gets the same files: the Rust ones ask
+`PrefigBrowserApi.readFile`, and Python finds them in Pyodide's file system.
+
 ## Building
 
 Before building, you must run `poetry build` in the root `prefigure/` directory in order

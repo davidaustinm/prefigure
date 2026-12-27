@@ -1,7 +1,32 @@
 import { PyodideInterface, loadPyodide } from "pyodide";
 import { prefigBrowserApi } from "./compat-api";
+import type { CompileResult, DataFile } from "./data-files";
 
 type Options = Parameters<typeof loadPyodide>[0];
+
+/**
+ * Where a diagram's data files go in Pyodide's file system. Python runs from
+ * here, since PreFigure looks for a file relative to the working directory. It
+ * holds nothing else, so a data file can't replace something Python needs.
+ */
+const DATA_DIR = "/home/pyodide/data-files";
+
+/**
+ * Sends what PreFigure logs to `prefigBrowserApi.log`, as the wasm builds do.
+ * `prefig` is imported first because importing it removes the log's handlers.
+ */
+const FORWARD_LOG = `
+import logging
+import prefig
+import prefigBrowserApi
+
+class BrowserHandler(logging.Handler):
+    def emit(self, record):
+        level = "error" if record.levelno >= logging.ERROR else "warning"
+        prefigBrowserApi.log(level, record.getMessage())
+
+logging.getLogger("prefigure").addHandler(BrowserHandler(logging.WARNING))
+`;
 
 /**
  * A class for compiling a PreFigure document file using a WASM implementation of python.
@@ -70,6 +95,10 @@ export class PreFigureCompiler {
                     PREFIG_PATH,
                     SEGNO_PATH,
                 ]);
+
+                this.pyodide.FS.mkdirTree(DATA_DIR);
+                this.pyodide.FS.chdir(DATA_DIR);
+                this.pyodide.runPython(FORWARD_LOG);
             } catch (e) {
                 reject(e);
             }
@@ -87,19 +116,39 @@ export class PreFigureCompiler {
     }
 
     /**
-     * Compile the given PreFigure source and return the SVG string
+     * Make `dataFiles` the only files in `DATA_DIR`.
+     */
+    _writeDataFiles(dataFiles: readonly DataFile[]) {
+        this._checkInit();
+        const { FS } = this.pyodide;
+        for (const name of FS.readdir(DATA_DIR) as string[]) {
+            if (name !== "." && name !== "..") {
+                FS.unlink(`${DATA_DIR}/${name}`);
+            }
+        }
+        for (const { name, contents } of dataFiles) {
+            FS.writeFile(`${DATA_DIR}/${name}`, contents);
+        }
+    }
+
+    /**
+     * Compile the given PreFigure source, returning the SVG, any annotations, and
+     * what PreFigure logged. The diagram can use `dataFiles`.
      */
     async compile(
         mode: "svg" | "tactile",
         source: string,
-    ): Promise<{ svg: string; annotations: string }> {
+        dataFiles: readonly DataFile[] = [],
+    ): Promise<CompileResult> {
         this._checkInit();
+        this._writeDataFiles(dataFiles);
+        prefigBrowserApi.startBuild(dataFiles);
 
         const result = await this.pyodide.runPython(`
 import prefig
 prefig.engine.build_from_string("${mode}", ${JSON.stringify(source)})
         `);
         const [svg, annotations] = result;
-        return { svg, annotations };
+        return { svg, annotations, messages: prefigBrowserApi.messages };
     }
 }
