@@ -960,10 +960,9 @@ impl Diagram {
     pub fn annotate_source(&mut self) {
         // In the pyodide environment with no author annotations, generate
         // speech annotations directly from the (pristine) source tree.
-        if self.environment != "pyodide" {
-            return;
-        }
-        if !xml::find_descendants(&self.diagram_element, "annotations").is_empty() {
+        // Looking for an <annotations> in the tree now would miss one with a
+        // @text, which has been retagged as an <annotation>.
+        if self.environment != "pyodide" || self.author_annotations_present {
             return;
         }
         let copy = self.diagram_element_copy.clone();
