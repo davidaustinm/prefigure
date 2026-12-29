@@ -70,7 +70,7 @@ path actually crashes on outlined labels where the Rust port renders correctly.
 | `core/diffeqs.py` | `core/diffeqs.rs` | ✅ | in-repo RK45 (scipy `solve_ivp` constants + dense output) + `delta`-forcing breaks. |
 | `core/legend.py` | `core/legend.rs` | ✅ | svg + tactile legend. |
 | `core/network.py` | `core/network.rs`, `network_layout.rs` | ✅ | 7 auto-layouts (spring/spectral/bfs/circular/random/bipartite/planar→spring); not networkx-identical. |
-| `core/read.py` | `core/read.rs` | ✅ | hand-rolled CSV reader (delimiter/quotechar). |
+| `core/read.py` | `core/read.rs` | ✅ | hand-rolled CSV reader (delimiter/quotechar). The file comes from the build's `FileReader` (`core/files.rs`), as an `<image>`'s does: from disk like Python by default, and from the host in WASM (tests in `tests/files.rs`). |
 | `core/statistics.py` | `core/statistics.rs` | ✅ | `<scatter>`/`<histogram>`; `filter` builtin for CSV columns. |
 | `core/circuit.py`, `core/circuit_geometry/` | — | ❌ | **Not yet ported** (added in #67). `<circuit>` handler + `circuit_geometry/{connections,shapes}.py`; registered in Python `tags.py` as `'circuit'`. |
 | `cli.py`, `engine.py` | `prefig-cli`, `engine.rs` | ✅ | `build`/`pdf`/`png`/`new`/`init`/`examples`/`validate`/`eval` all wired. `pdf`/`png` shell out to `rsvg-convert`; `validate` shells out to `xmllint`/`jing` (no pure-Rust RelaxNG); `view` (browser launcher) is intentionally omitted. |

@@ -30,6 +30,20 @@ It is **not** fully host-free:
 So `processMath`/`processBraille` become unused, but a small host is still
 required for text metrics and braille.
 
+### What either variant can use from the host
+
+Both of these are optional, and a host without them builds diagrams as before:
+
+- **`readFile(name)`** returns the file a diagram names in `<read filename>` or
+  `<image source>`, as a string or a `Uint8Array`, or nothing if there is no such
+  file. WebAssembly has no file system, so without it a table or a picture is
+  always missing. It is called during `build_from_string`, so it has to answer at
+  once: fetch the files first.
+- **`log(level, message)`** receives what PreFigure logs, where `level` is
+  `"error"` or `"warning"`. PreFigure logs most problems and draws what it can, so
+  `build_from_string` returns normally when, say, a file is missing. This is the
+  only way to find out.
+
 ### Styling caveat
 
 RaTeX is **KaTeX-styled**, not MathJax-styled, so the native variant's math
@@ -60,4 +74,5 @@ npm run typecheck   # tsc --noEmit
 `tests/snapshots.test.ts` runs the whole shared example corpus
 (`../tests/examples`) through each built variant and checks the tactile-layout
 invariants; a variant whose pkg dir is absent is skipped. A cross-variant test
-confirms the two math backends genuinely differ.
+confirms the two math backends genuinely differ. `tests/files.test.ts` covers
+`readFile` and `log`.

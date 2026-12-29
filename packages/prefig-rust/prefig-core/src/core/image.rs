@@ -255,8 +255,11 @@ pub fn image(
 
     if file_type == "svg" {
         // Python raises here if the file is missing, aborting the siblings
-        let svg_source = std::fs::read_to_string(&source)
-            .map_err(|_| format!("No such file or directory: '{source}'"))?;
+        let svg_source = diagram
+            .files
+            .read(&source)
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .ok_or_else(|| format!("No such file or directory: '{source}'"))?;
         let svg_root = xml::parse_str(&svg_source)
             .map_err(|e| format!("Unable to parse the SVG image {source}: {e}"))?;
         let svg_width = svg_root.borrow().get("width");
@@ -308,8 +311,10 @@ pub fn image(
     diagram.add_id(&image_el, id.as_deref());
 
     // Python raises here if the file is missing, aborting the siblings
-    let bytes =
-        std::fs::read(&source).map_err(|_| format!("No such file or directory: '{source}'"))?;
+    let bytes = diagram
+        .files
+        .read(&source)
+        .ok_or_else(|| format!("No such file or directory: '{source}'"))?;
     let encoded = base64_encode(&bytes);
     image_el
         .borrow_mut()

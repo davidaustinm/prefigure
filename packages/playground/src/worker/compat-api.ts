@@ -9,6 +9,7 @@ import { liteAdaptor } from "@mathjax/src/mjs/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "@mathjax/src/mjs/handlers/html.js";
 import { SerializedMmlVisitor } from "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js";
 import type { MathDocument } from "@mathjax/src/mjs/core/MathDocument.js";
+import type { BuildMessage, DataFile } from "./data-files";
 
 /**
  * This is the API used by PreFigure when running in the browser. It implements the necessary
@@ -23,6 +24,10 @@ export class PrefigBrowserApi {
     mathDocumentMml: MathDocument<any, any, any> | null = null;
     initFinished: Promise<void> = Promise.resolve();
     adaptor = liteAdaptor();
+    /** The files the current build can read. */
+    dataFiles: readonly DataFile[] = [];
+    /** What PreFigure has reported during the current build. */
+    messages: BuildMessage[] = [];
 
     constructor() {
         let resolve: Function;
@@ -54,6 +59,29 @@ export class PrefigBrowserApi {
             // Don't forget to call this otherwise the engine will never be ready!
             resolve!();
         })();
+    }
+
+    /**
+     * Get ready to build a diagram that can read `dataFiles`.
+     */
+    startBuild(dataFiles: readonly DataFile[]) {
+        this.dataFiles = dataFiles;
+        this.messages = [];
+    }
+
+    /**
+     * The contents of a file the diagram asks for, or `undefined` if there isn't one.
+     * Called by the wasm builds. Python reads the files from Pyodide's file system.
+     */
+    readFile(name: string): Uint8Array | undefined {
+        return this.dataFiles.find((file) => file.name === name)?.contents;
+    }
+
+    /**
+     * Receive an error or a warning that PreFigure logs.
+     */
+    log(level: BuildMessage["level"], text: string) {
+        this.messages.push({ level, text });
     }
 
     /**

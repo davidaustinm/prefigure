@@ -1,4 +1,5 @@
 import { prefigBrowserApi } from "./compat-api";
+import type { CompileResult, DataFile } from "./data-files";
 
 /**
  * The minimal surface both wasm builds expose (see
@@ -28,8 +29,9 @@ interface PrefigWasmModule {
  *    by the pure-Rust RaTeX engine embedded in the wasm module — no host math
  *    callback needed.
  *
- * Both still delegate braille and text measurement to `prefigBrowserApi`, so
- * `set_host_api` is called for either flavor. The concrete module is supplied
+ * Both still delegate braille and text measurement to `prefigBrowserApi`, ask it
+ * for data files, and send it their log messages, so `set_host_api` is called for
+ * either flavor. The concrete module is supplied
  * as a loader so a single class serves both builds; the loader's dynamic
  * import lets Vite emit each `.wasm` as its own asset and load it on demand.
  */
@@ -67,16 +69,25 @@ export class PreFigureWasmCompiler {
         return this.wasm.version();
     }
 
-    /** Compile PreFigure source, returning the SVG and any annotations. */
+    /**
+     * Compile PreFigure source, returning the SVG, any annotations, and what
+     * PreFigure logged. The diagram can use `dataFiles`.
+     */
     async compile(
         mode: "svg" | "tactile",
         source: string,
-    ): Promise<{ svg: string; annotations: string }> {
+        dataFiles: readonly DataFile[] = [],
+    ): Promise<CompileResult> {
         if (!this.wasm) {
             throw new Error("Compiler not initialized");
         }
+        prefigBrowserApi.startBuild(dataFiles);
         const result = this.wasm.build_from_string(mode, source);
-        return { svg: result.svg, annotations: result.annotations ?? "" };
+        return {
+            svg: result.svg,
+            annotations: result.annotations ?? "",
+            messages: prefigBrowserApi.messages,
+        };
     }
 }
 

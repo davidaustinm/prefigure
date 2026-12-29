@@ -1,5 +1,7 @@
 //! Port of prefig/engine.py: entry points for building diagrams.
 
+#[cfg(feature = "xml-parse")]
+use crate::core::files::{FileReader, LocalFiles};
 use crate::core::label::LabelState;
 use crate::core::parse::{check_duplicate_handles, find_diagrams, mk_diagram};
 use crate::xml::El;
@@ -50,6 +52,32 @@ pub fn build_source_with(
     publication: Option<El>,
     suppress_caption: bool,
 ) -> Result<(String, Option<String>), String> {
+    build_source_with_files(
+        format,
+        input_string,
+        filename,
+        environment,
+        labels,
+        publication,
+        suppress_caption,
+        Box::new(LocalFiles),
+    )
+}
+
+/// Like build_source_with but the files that `<read>` and `<image>` name come from
+/// `files` instead of from disk.
+#[cfg(feature = "xml-parse")]
+#[allow(clippy::too_many_arguments)]
+pub fn build_source_with_files(
+    format: &str,
+    input_string: &str,
+    filename: &str,
+    environment: &str,
+    labels: LabelState,
+    publication: Option<El>,
+    suppress_caption: bool,
+    files: Box<dyn FileReader>,
+) -> Result<(String, Option<String>), String> {
     let tree = crate::xml::parse_str(input_string)?;
     let diagrams = find_diagrams(&tree);
     let Some(diagram) = diagrams.first() else {
@@ -68,6 +96,7 @@ pub fn build_source_with(
         environment,
         labels,
         None, // prefix
+        files,
     )
 }
 

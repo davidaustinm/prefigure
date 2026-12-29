@@ -11,6 +11,7 @@ import {
 import * as Comlink from "comlink";
 import Worker from "../worker?worker";
 import type { api } from "../worker";
+import type { BuildMessage, DataFile } from "../worker/data-files";
 import { getSourceFromQueryParam } from "../utils/source-query-param";
 
 /**
@@ -85,6 +86,13 @@ function writeEngineToUrl(engine: Engine): void {
     }
 }
 
+/** Everything a compile depends on, besides the engine. */
+interface CompileState {
+    source: string;
+    mode: "svg" | "tactile";
+    dataFiles: DataFile[];
+}
+
 export interface PlaygroundModel {
     source: string;
     compiledSource: string;
@@ -97,6 +105,14 @@ export interface PlaygroundModel {
     prefigVersion: string;
     setPrefigVersion: Action<PlaygroundModel, string>;
     errorState: string;
+    /** What PreFigure reported about the diagram on show: it built, but something is wrong. */
+    messages: BuildMessage[];
+    setMessages: Action<PlaygroundModel, BuildMessage[]>;
+    /** The files the diagram can read, sorted by name. */
+    dataFiles: DataFile[];
+    /** Add files, each replacing any other of the same name. */
+    addDataFiles: Action<PlaygroundModel, DataFile[]>;
+    removeDataFile: Action<PlaygroundModel, string>;
     setSource: Action<PlaygroundModel, string>;
     onSetSource: ThunkOn<PlaygroundModel>;
     setCompiledSource: Action<PlaygroundModel, string>;
@@ -112,10 +128,10 @@ export interface PlaygroundModel {
     compile: Thunk<PlaygroundModel>;
     needsCompile: Computed<PlaygroundModel, boolean>;
     /**
-     * The state of the source code when it was last compiled.
+     * The state of the source code and its data files when it was last compiled.
      */
-    lastCompileState: { source: string; mode: "svg" | "tactile" };
-    saveCompileState: Action<PlaygroundModel>;
+    lastCompileState: CompileState;
+    saveCompileState: Action<PlaygroundModel, CompileState>;
 }
 
 export const playgroundModel: PlaygroundModel = {
@@ -146,17 +162,19 @@ export const playgroundModel: PlaygroundModel = {
     compileMode: "svg",
     engine: initialEngine(),
     errorState: "",
+    messages: [],
+    dataFiles: [],
     status: "",
     prefigVersion: "",
-    lastCompileState: { source: "", mode: "svg" },
+    lastCompileState: { source: "", mode: "svg", dataFiles: [] },
     needsCompile: computed(
         (state) =>
             state.source !== state.lastCompileState.source ||
-            state.compileMode !== state.lastCompileState.mode,
+            state.compileMode !== state.lastCompileState.mode ||
+            state.dataFiles !== state.lastCompileState.dataFiles,
     ),
     saveCompileState: action((state, payload) => {
-        state.lastCompileState.source = state.source;
-        state.lastCompileState.mode = state.compileMode;
+        state.lastCompileState = payload;
     }),
     setSource: action((state, payload) => {
         state.source = payload;
@@ -169,6 +187,19 @@ export const playgroundModel: PlaygroundModel = {
     }),
     setErrorState: action((state, payload) => {
         state.errorState = payload;
+    }),
+    setMessages: action((state, payload) => {
+        state.messages = payload;
+    }),
+    addDataFiles: action((state, payload) => {
+        const added = new Map(payload.map((file) => [file.name, file]));
+        state.dataFiles = state.dataFiles
+            .filter((file) => !added.has(file.name))
+            .concat([...added.values()])
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }),
+    removeDataFile: action((state, name) => {
+        state.dataFiles = state.dataFiles.filter((file) => file.name !== name);
     }),
     setStatus: action((state, payload) => {
         state.status = payload;
@@ -215,19 +246,28 @@ export const playgroundModel: PlaygroundModel = {
     compile: thunk(async (actions, _, { getState }) => {
         const source = getState().source;
         const mode = getState().compileMode;
+        const dataFiles = getState().dataFiles;
         const engine = getState().engine;
         const activeCompiler =
             engine === "pyodide" ? pyodideCompiler : wasmCompilerFor(engine);
         try {
             actions.setErrorState("");
             actions.setStatus("compiling");
-            const compiled = await activeCompiler.compile(mode, source);
+            const compiled = await activeCompiler.compile(
+                mode,
+                source,
+                dataFiles,
+            );
             // console.log("Got compiled results", compiled);
             actions.setCompiledSource(compiled.svg);
             actions.setAnnotations(compiled.annotations || "");
-            actions.saveCompileState();
+            actions.setMessages(compiled.messages);
+            // What was compiled, not what is there now: anything that changed in
+            // the meantime still needs compiling.
+            actions.saveCompileState({ source, mode, dataFiles });
         } catch (e) {
             console.error(e);
+            actions.setMessages([]);
             actions.setErrorState(String(e));
         } finally {
             actions.setStatus("");
@@ -257,10 +297,15 @@ export const playgroundModel: PlaygroundModel = {
         },
     ),
     /**
-     * Whenever the source changes, we want to debounce and then recompile as a side effect.
+     * Whenever the source or a data file changes, we want to debounce and then recompile as a side effect.
      */
     onSetSource: thunkOn(
-        (actions, storeActions) => [actions.loadPyodide, actions.setSource],
+        (actions, storeActions) => [
+            actions.loadPyodide,
+            actions.setSource,
+            actions.addDataFiles,
+            actions.removeDataFile,
+        ],
         async (actions, target, { getState }) => {
             // Wait a maximum of 2 minutes if we are still loading an engine
             let timeStart = Date.now();

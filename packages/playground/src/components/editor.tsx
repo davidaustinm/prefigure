@@ -36,6 +36,8 @@ import {
     summarizeError,
 } from "../lsp-client/compile-error";
 import { encodeSourceForQueryParam } from "../utils/source-query-param";
+import { BuildMessages } from "./build-messages";
+import { DataFilesButton } from "./data-files";
 import HiddenFileInput from "./file-input";
 
 type EditingMode = "xml" | "yaml";
@@ -107,6 +109,7 @@ export function SourceEditor() {
     const toolbarRef = React.useRef<HTMLDivElement>(null);
     const error = useStoreState((state) => state.errorState);
     const setErrorState = useStoreActions((actions) => actions.setErrorState);
+    const dataFiles = useStoreState((state) => state.dataFiles);
     const [showErrorDetails, setShowErrorDetails] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
     const [shareUrl, setShareUrl] = useState("");
@@ -394,6 +397,7 @@ export function SourceEditor() {
                     )}
                 </Alert>
             )}
+            <BuildMessages />
             <Nav className="panel-toolbar" ref={toolbarRef} tabIndex={0}>
                 <Button
                     size="sm"
@@ -442,6 +446,7 @@ export function SourceEditor() {
                     </ToggleButton>
                 </ButtonGroup>
                 <div className="toolbar-actions">
+                    <DataFilesButton />
                     <HiddenFileInput
                         ref={fileInputRef}
                         accept={editingMode === "xml" ? ".xml" :  ".yaml,.yml"}
@@ -500,6 +505,13 @@ export function SourceEditor() {
                         {copied ? "Copied!" : "Copy"}
                     </Button>
                 </InputGroup>
+                {dataFiles.length > 0 && (
+                    <Form.Text>
+                        The link holds the diagram but not its data files. Send{" "}
+                        {dataFiles.map((file) => file.name).join(", ")}{" "}
+                        separately, to be added under Data Files.
+                    </Form.Text>
+                )}
             </Modal.Body>
         </Modal>
         </>

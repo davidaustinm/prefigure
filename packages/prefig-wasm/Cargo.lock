@@ -590,6 +590,7 @@ name = "prefig-wasm"
 version = "0.8.1"
 dependencies = [
  "js-sys",
+ "log",
  "prefig-core",
  "wasm-bindgen",
 ]

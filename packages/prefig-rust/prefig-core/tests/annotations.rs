@@ -106,3 +106,32 @@ fn annotations_match_python() {
         "annotation XML no longer matches Python: {broken:?}"
     );
 }
+
+/// In the playground's environment, a diagram without annotations gets generated
+/// ones. One with annotations doesn't, however its top-level text is written.
+#[test]
+fn generated_annotations_are_not_added_to_the_authors() {
+    let annotations = |author: &str| {
+        let source = format!(
+            r#"<diagram dimensions="(100,100)" margins="5"><coordinates bbox="(0,0,4,4)"><circle at="c" center="(1,1)" radius="1"/></coordinates>{author}</diagram>"#
+        );
+        let (_, annotations) =
+            prefig_core::engine::build_from_string("svg", &source, "pyodide", stub_labels())
+                .unwrap();
+        annotations.unwrap()
+    };
+    let generated = "This prefigure source file";
+    let circle = r#"<annotation ref="c" text="The circle"/>"#;
+
+    assert!(annotations("").contains(generated));
+    for author in [
+        format!(r#"<annotations text="The figure">{circle}</annotations>"#),
+        format!(
+            r#"<annotations><annotation ref="figure" text="The figure">{circle}</annotation></annotations>"#
+        ),
+    ] {
+        let built = annotations(&author);
+        assert!(built.contains("The figure") && built.contains("The circle"));
+        assert!(!built.contains(generated), "{author}");
+    }
+}
