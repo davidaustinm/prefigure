@@ -9,13 +9,35 @@ use crate::value::Value;
 use crate::xml::{self, El};
 
 const SEPARATION_TOLERANCE: f64 = 5.0;
+/// How many times `take_step` halves a step, so a jump in the curve can't make
+/// it recurse forever
+const MAX_DEPTH: u32 = 20;
 
+/// The curve's point at `t` in SVG coordinates, or `None` where the curve isn't
+/// defined, such as where a coordinate is NaN.
 fn eval_curve(diagram: &mut Diagram, f: &Value, t: f64) -> Option<[f64; 2]> {
     let v = interp_call(f, &[Value::Num(t)], &mut diagram.ctx)
         .ok()?
         .as_vec_f64()
         .ok()?;
-    (v.len() >= 2).then(|| diagram.transform([v[0], v[1]]))
+    if v.len() < 2 || v[0].is_nan() || v[1].is_nan() {
+        return None;
+    }
+    Some(diagram.transform([v[0], v[1]]))
+}
+
+/// Where the curve stops being defined between the parameters `good`, where it
+/// is defined, and `bad`, where it isn't.
+fn last_defined(diagram: &mut Diagram, f: &Value, mut good: f64, mut bad: f64) -> f64 {
+    for _ in 0..8 {
+        let middle = (good + bad) / 2.0;
+        if eval_curve(diagram, f, middle).is_none() {
+            bad = middle;
+        } else {
+            good = middle;
+        }
+    }
+    good
 }
 
 pub fn parametric_curve(
@@ -46,12 +68,33 @@ pub fn parametric_curve(
 
     let mut t = domain[0];
     let dt = (domain[1] - domain[0]) / n as f64;
-    let Some(p) = eval_curve(diagram, &f, t) else {
-        return;
-    };
-    let mut points = vec![format!("M {}", pt2str(p, " "))];
+    let mut points = Vec::new();
+    let p = eval_curve(diagram, &f, t);
+    if let Some(p) = p {
+        points.push(format!("M {}", pt2str(p, " ")));
+    }
+    // Where the curve isn't defined, such as where f(t) is NaN, the path has a
+    // gap. At each end of a gap, we find where the curve stops being defined,
+    // as <graph> does.
+    let mut defined = p.is_some();
     for _ in 0..n {
-        take_step(diagram, &f, t, dt, &mut points);
+        let t1 = t + dt;
+        if eval_curve(diagram, &f, t1).is_none() {
+            if defined {
+                let edge = last_defined(diagram, &f, t, t1);
+                take_step(diagram, &f, t, edge - t, 0, &mut points);
+            }
+            defined = false;
+        } else if !defined {
+            let edge = last_defined(diagram, &f, t1, t);
+            if let Some(p) = eval_curve(diagram, &f, edge) {
+                points.push(format!("M {}", pt2str(p, " ")));
+            }
+            take_step(diagram, &f, edge, t1 - edge, 0, &mut points);
+            defined = true;
+        } else {
+            take_step(diagram, &f, t, dt, 0, &mut points);
+        }
         t += dt;
     }
 
@@ -145,22 +188,32 @@ pub fn parametric_curve(
     }
 }
 
-/// Recursively subdivide until consecutive points are close on screen.
-fn take_step(diagram: &mut Diagram, f: &Value, t0: f64, dt: f64, out: &mut Vec<String>) {
-    let Some(last_p) = eval_curve(diagram, f, t0) else {
-        return;
-    };
+/// The path from `t0` to `t0 + dt`, halving the step until consecutive points
+/// are close on screen. A point where the curve isn't defined breaks the path.
+fn take_step(
+    diagram: &mut Diagram,
+    f: &Value,
+    t0: f64,
+    dt: f64,
+    depth: u32,
+    out: &mut Vec<String>,
+) {
+    let last_p = eval_curve(diagram, f, t0);
     let t1 = t0 + dt;
     let Some(p) = eval_curve(diagram, f, t1) else {
         return;
     };
-    if length([p[0] - last_p[0], p[1] - last_p[1]]) < SEPARATION_TOLERANCE {
+    let Some(last_p) = last_p else {
+        out.push(format!("M {}", pt2str(p, " ")));
+        return;
+    };
+    if length([p[0] - last_p[0], p[1] - last_p[1]]) < SEPARATION_TOLERANCE || depth >= MAX_DEPTH {
         out.push(format!("L {}", pt2str(p, " ")));
         return;
     }
     let dt = dt / 2.0;
-    take_step(diagram, f, t0, dt, out);
-    take_step(diagram, f, t0 + dt, dt, out);
+    take_step(diagram, f, t0, dt, depth + 1, out);
+    take_step(diagram, f, t0 + dt, dt, depth + 1, out);
 }
 
 fn finish_outline(element: &El, diagram: &mut Diagram, parent: &El) {

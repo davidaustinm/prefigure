@@ -28,8 +28,81 @@ functions.add('round')
 functions.add('abs')
 variables = {'e', 'pi', 'inf'}
 
-# Transforms an AST by wrapping any List or Tuple inside a numpy array
+# The largest denominator __pf_pow recognizes in an exponent
+POW_MAX_DENOMINATOR = 100
+
+def _rational_exponent(b):
+    """The fraction p/q, with q <= POW_MAX_DENOMINATOR, that the float b
+    represents, or None.  b must agree with p/q to machine precision, as
+    1/3 does, so an exponent like 0.3333 is not treated as 1/3.  The
+    convergents of b's continued fraction are the candidates."""
+    tolerance = 1e-12 * max(1, abs(b))
+    p_prev, p = 1, math.floor(b)
+    q_prev, q = 0, 1
+    remainder = b - p
+    while abs(p / q - b) > tolerance:
+        if remainder == 0:
+            return None
+        x = 1 / remainder
+        term = math.floor(x)
+        remainder = x - term
+        p_prev, p = p, term * p + p_prev
+        q_prev, q = q, term * q + q_prev
+        if q > POW_MAX_DENOMINATOR:
+            return None
+    return p, q
+
+def _real_pow(a, b):
+    """a**b for a real a < 0 and a finite b that isn't a whole number:
+    the real root when b is p/q with q odd, and nan otherwise."""
+    fraction = _rational_exponent(b)
+    if fraction is None or fraction[1] % 2 == 0:
+        return np.nan
+    magnitude = (-a) ** b
+    return -magnitude if fraction[0] % 2 == 1 else magnitude
+
+def __pf_pow(a, b):
+    """a**b, as authors write a^b or a**b.  A negative base with a
+    rational exponent whose denominator is odd gives the real root, as
+    (-8)^(1/3) = -2.  Any other negative base with an exponent that isn't
+    a whole number gives nan, never a complex number."""
+    if np.ndim(a) == 0 and np.ndim(b) == 0:
+        try:
+            ordinary = (a >= 0 or not math.isfinite(b)
+                        or float(b).is_integer())
+        except TypeError:
+            # not real numbers, such as complex numbers
+            ordinary = True
+        if ordinary:
+            return a ** b
+        return _real_pow(float(a), float(b))
+
+    with np.errstate(invalid='ignore'):
+        result = a ** b
+    if not isinstance(result, np.ndarray) or result.dtype.kind != 'f':
+        return result
+    a, b = np.broadcast_arrays(a, b)
+    for index in zip(*np.nonzero(np.isnan(result))):
+        a_i, b_i = float(a[index]), float(b[index])
+        if a_i < 0 and math.isfinite(b_i) and not b_i.is_integer():
+            result[index] = _real_pow(a_i, b_i)
+    return result
+
+# pow(a, b) agrees with a^b
+pow = __pf_pow
+
+# Transforms an AST by wrapping any List or Tuple inside a numpy array,
+# and replacing a**b with __pf_pow(a, b)
 class TransformList(ast.NodeTransformer):
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Pow):
+            return ast.Call(
+                func=ast.Name(id='__pf_pow', ctx=ast.Load()),
+                args=[node.left, node.right],
+                keywords=[])
+        return node
+
     def visit_Tuple(self, node):
         return self.visit_List(node)
     def visit_List(self, node):
