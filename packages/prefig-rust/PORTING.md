@@ -106,6 +106,11 @@ and regeneration workflow.
 - `math.sin(1/0)`-style errors: division is IEEE (`inf`/`nan`) but `sqrt`,
   `log`, `asin`, `acos` **raise** on domain errors — graphing relies on this to
   find domain edges and asymptotes.
+- `a^b` and `pow(a, b)` both go through `__pf_pow` in Python and `real_pow` in
+  Rust. A negative base with an exponent p/q (q ≤ 100, matching to 1e-12) and
+  q odd gives the real root, so `(-8)^(1/3) == -2`. Any other negative base
+  with an exponent that isn't whole gives NaN, never a complex number. The
+  graphing routines treat a NaN value as undefined, like an error.
 - `np.linspace(a, b, N)` has **N** points (N-1 intervals). Our `linspace(a,b,m)`
   helper returns **m+1**, so call it with `N-1` when mirroring `np.linspace(...,N)`
   (diffeqs `t_eval`); the graph/axes code already accounts for this.

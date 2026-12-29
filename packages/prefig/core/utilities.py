@@ -113,6 +113,17 @@ def float2str(x):
 def float2longstr(x):
     return "%.4f" % x
 
+def real_valued(f):
+    """f, raising a ValueError wherever its value isn't real, such as nan
+    or a complex number.  The routines that draw graphs and curves treat
+    the function as undefined there, as they do any other error."""
+    def g(x):
+        y = f(x)
+        if np.iscomplexobj(y) or np.any(np.isnan(y)):
+            raise ValueError(f"The function is not defined at {x}")
+        return y
+    return g
+
 def pt2str(p, spacer = ' ', paren=False):
     text = spacer.join(["%.1f" % c for c in p])
     if paren:

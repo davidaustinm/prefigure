@@ -25,6 +25,8 @@ def to_jsonable(v, depth=0):
     if isinstance(v, (float, np.floating)):
         if np.isinf(v):
             return {"t": "num", "v": "inf" if v > 0 else "-inf"}
+        if np.isnan(v):
+            return {"t": "num", "v": "nan"}
         return {"t": "num", "v": float(v)}
     if isinstance(v, str):
         return {"t": "str", "v": v}

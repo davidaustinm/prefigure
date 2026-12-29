@@ -159,8 +159,16 @@ fn finish_outline(element: &El, diagram: &mut Diagram, parent: &El) {
     diagram.finish_outline(element, stroke, thickness, &fill, parent, None);
 }
 
+/// `f(x)`, or an error where `f` isn't a real number, such as NaN. The graphing
+/// routines treat the function as undefined there, as they do any other error.
 fn eval_f(diagram: &mut Diagram, f: &Value, x: f64) -> Result<f64, EvalError> {
-    interp_call(f, &[Value::Num(x)], &mut diagram.ctx)?.as_num()
+    let y = interp_call(f, &[Value::Num(x)], &mut diagram.ctx)?.as_num()?;
+    if y.is_nan() {
+        return Err(EvalError::new(format!(
+            "The function is not defined at {x}"
+        )));
+    }
+    Ok(y)
 }
 
 fn shortened_endpoint(

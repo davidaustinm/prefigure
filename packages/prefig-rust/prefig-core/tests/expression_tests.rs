@@ -34,8 +34,12 @@ fn num_matches(actual: f64, expected: &serde_json::Value, tol: Option<f64>) -> b
     let expected = match expected {
         serde_json::Value::String(s) if s == "inf" => f64::INFINITY,
         serde_json::Value::String(s) if s == "-inf" => f64::NEG_INFINITY,
+        serde_json::Value::String(s) if s == "nan" => f64::NAN,
         v => v.as_f64().expect("numeric expectation"),
     };
+    if expected.is_nan() {
+        return actual.is_nan();
+    }
     if expected.is_infinite() {
         return actual == expected;
     }

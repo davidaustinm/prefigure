@@ -197,7 +197,8 @@ pub fn call(name: &str, args: &[Value], ctx: &mut ExpressionContext) -> Result<V
         "trunc" => one_num(name, args, f64::trunc),
         "hypot" => two_num(name, args, f64::hypot),
         "copysign" => two_num(name, args, f64::copysign),
-        "pow" => two_num(name, args, f64::powf),
+        // agrees with a^b
+        "pow" => two_num(name, args, crate::value::real_pow),
         "factorial" => one_num(name, args, |n| (2..=(n as u64)).product::<u64>() as f64),
         "comb" | "choose" => {
             arity(name, args, 2)?;

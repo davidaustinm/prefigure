@@ -174,6 +174,60 @@ impl Value {
     }
 }
 
+/// The largest denominator `real_pow` recognizes in an exponent.
+const POW_MAX_DENOMINATOR: i64 = 100;
+
+/// The fraction p/q, with q <= `POW_MAX_DENOMINATOR`, that `b` represents. `b`
+/// must agree with p/q to machine precision, as 1/3 does, so an exponent like
+/// 0.3333 isn't treated as 1/3. The convergents of `b`'s continued fraction are
+/// the candidates. Port of `_rational_exponent` in user_namespace.py.
+fn rational_exponent(b: f64) -> Option<(i64, i64)> {
+    let tolerance = 1e-12 * b.abs().max(1.0);
+    let (mut p_prev, mut p) = (1i64, b.floor() as i64);
+    let (mut q_prev, mut q) = (0i64, 1i64);
+    let mut remainder = b - b.floor();
+    while (p as f64 / q as f64 - b).abs() > tolerance {
+        if remainder == 0.0 {
+            return None;
+        }
+        let x = 1.0 / remainder;
+        let term = x.floor();
+        remainder = x - term;
+        // the next denominator is at least `term`
+        if term > POW_MAX_DENOMINATOR as f64 {
+            return None;
+        }
+        let term = term as i64;
+        (p_prev, p) = (p, term * p + p_prev);
+        (q_prev, q) = (q, term * q + q_prev);
+        if q > POW_MAX_DENOMINATOR {
+            return None;
+        }
+    }
+    Some((p, q))
+}
+
+/// `a^b` as authors write it. A negative base with a rational exponent whose
+/// denominator is odd gives the real root, as (-8)^(1/3) = -2. Any other
+/// negative base with an exponent that isn't a whole number gives NaN. Port of
+/// `__pf_pow` in user_namespace.py.
+pub fn real_pow(a: f64, b: f64) -> f64 {
+    if a >= 0.0 || !b.is_finite() || b.fract() == 0.0 {
+        return a.powf(b);
+    }
+    match rational_exponent(b) {
+        Some((p, q)) if q % 2 != 0 => {
+            let magnitude = (-a).powf(b);
+            if p % 2 != 0 {
+                -magnitude
+            } else {
+                magnitude
+            }
+        }
+        _ => f64::NAN,
+    }
+}
+
 fn scalar_binop(op: BinOp, a: f64, b: f64) -> Result<f64, EvalError> {
     match op {
         BinOp::Add => Ok(a + b),
@@ -185,7 +239,7 @@ fn scalar_binop(op: BinOp, a: f64, b: f64) -> Result<f64, EvalError> {
         BinOp::FloorDiv => Ok((a / b).floor()),
         // Python/numpy semantics: result has the sign of the divisor
         BinOp::Mod => Ok(a - b * (a / b).floor()),
-        BinOp::Pow => Ok(a.powf(b)),
+        BinOp::Pow => Ok(real_pow(a, b)),
         BinOp::MatMul => Err(err(
             "matmul: operands must be arrays (numpy rejects scalars)".to_string(),
         )),

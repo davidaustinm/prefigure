@@ -138,6 +138,7 @@ def finish_outline(element, diagram, parent):
                            parent)
 
 def cartesian_path(element, diagram, f, domain, N):
+    f = util.real_valued(f)
     # Sometimes we encounter a divide by zero when building a graph
     # These are safe to ignore since they return an nan
     np.seterr(divide="ignore")
@@ -221,7 +222,11 @@ def cartesian_path(element, diagram, f, domain, N):
                 last_good_x = x - dx
                 for _ in range(8):
                     ddx /= 2
-                    yy = f(xx)
+                    try:
+                        yy = f(xx)
+                    except:
+                        xx -= ddx
+                        continue
                     if yy > upper or yy < lower:
                         xx -= ddx
                     else:
@@ -274,14 +279,19 @@ def log_path(element, diagram, f, domain, N):
     x0 = np.log10(domain[0])
     x1 = np.log10(domain[1])
     x_values = np.logspace(x0, x1, N+1)
+    f = util.real_valued(f)
     cmds = []
     next_cmd = 'M'
     for x in x_values:
-        y = f(x)
+        try:
+            y = f(x)
+        except:
+            next_cmd = 'M'
+            continue
         if y < 0 and log_y:
             next_cmd = 'M'
             continue
-        p = diagram.transform((x, f(x)))
+        p = diagram.transform((x, y))
         cmds += [next_cmd, util.pt2str(p)]
         next_cmd = 'L'
     return cmds
@@ -291,6 +301,7 @@ def polar_path(element, diagram, f, domain, N):
     center = math_util.midpoint(bbox[:2], bbox[2:])
     R = math_util.distance(center, bbox[2:])
     
+    f = util.real_valued(f)
     if element.get('domain-degrees', 'no') == 'yes':
         domain = [math.radians(d) for d in domain]
     t = domain[0]
