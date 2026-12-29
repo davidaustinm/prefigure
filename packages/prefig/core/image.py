@@ -75,9 +75,24 @@ def image(element, diagram, parent, outline_group):
     opacity = element.get('opacity', None)
     if opacity is not None:
         opacity = un.valid_eval(opacity)
+    try:
+        with open(source, "rb") as image_file:
+            contents = image_file.read()
+    except OSError:
+        log.error(f"Unable to read the image file {source}")
+        return
+
     if file_type == 'svg':
-        svg_tree = ET.parse(source)
-        svg_root = svg_tree.getroot()
+        try:
+            svg_text = contents.decode('utf-8')
+        except UnicodeDecodeError:
+            log.error(f"The image file {source} is not UTF-8 text")
+            return
+        try:
+            svg_root = ET.fromstring(svg_text.encode('utf-8'))
+        except ET.XMLSyntaxError:
+            log.error(f"Unable to parse the SVG image {source}")
+            return
         svg_width = svg_root.get('width', None)
         svg_height = svg_root.get('height', None)
 
@@ -107,9 +122,7 @@ def image(element, diagram, parent, outline_group):
         image_el.set('opacity', util.float2str(opacity))
     diagram.add_id(image_el, element.get('id'))
 
-    with open(source, "rb") as image_file:
-        encoded_string = base64.b64encode(image_file.read())
-        encoded_string = encoded_string.decode('utf-8')
+    encoded_string = base64.b64encode(contents).decode('utf-8')
     ref = f"data:image/{file_type};base64,{encoded_string}"
     image_el.set('href', ref)
 

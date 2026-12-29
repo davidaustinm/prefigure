@@ -1,4 +1,5 @@
 import csv
+import io
 import numpy as np
 from pathlib import Path
 from . import user_namespace as un
@@ -38,22 +39,33 @@ def load_csv(element, diagram, filename, name):
     str_cols = un.valid_eval(str_cols)
     str_cols  = set(str_cols)
 
-    with open(filename, newline='') as csvfile:
-        reader = csv.reader(csvfile,
-                            delimiter=delimiter,
-                            quotechar=quotechar)
-        headers = next(reader)
-        for row in reader:
-            for i, header in enumerate(headers):
-                header_list = csv_data.get(header, [])
-                if header not in str_cols:
-                    try:
-                        header_list.append(float(row[i]))
-                    except:
-                        header_list.append(row[i])
-                else:
+    try:
+        with open(filename, 'rb') as csvfile:
+            contents = csvfile.read()
+    except OSError:
+        log.error(f"Unable to read the data file {filename}")
+        return
+    try:
+        contents = contents.decode('utf-8')
+    except UnicodeDecodeError:
+        log.error(f"The data file {filename} is not UTF-8 text")
+        return
+
+    reader = csv.reader(io.StringIO(contents, newline=''),
+                        delimiter=delimiter,
+                        quotechar=quotechar)
+    headers = next(reader)
+    for row in reader:
+        for i, header in enumerate(headers):
+            header_list = csv_data.get(header, [])
+            if header not in str_cols:
+                try:
+                    header_list.append(float(row[i]))
+                except:
                     header_list.append(row[i])
-                csv_data[header] = header_list
+            else:
+                header_list.append(row[i])
+            csv_data[header] = header_list
 
     for header in headers:
         csv_data[header] = np.array(csv_data[header])

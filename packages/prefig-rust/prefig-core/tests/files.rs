@@ -56,6 +56,9 @@ fn build(
 
 const READ: &str = r#"<read filename="t.csv" name="t"/><scatter data="t" x="a" y="b"/>"#;
 const IMAGE: &str = r#"<image source="p.png"><circle center="(0,0)" radius="1"/></image>"#;
+const SVG_IMAGE: &str = r#"<image source="p.svg"><circle center="(0,0)" radius="1"/></image>"#;
+/// Drawn after the element being tested; it should always be there.
+const AFTER: &str = r#"<rectangle at="after" lower-left="(1,1)" dimensions="(1,1)"/>"#;
 
 #[test]
 fn a_table_comes_from_the_reader() {
@@ -66,9 +69,24 @@ fn a_table_comes_from_the_reader() {
 
 #[test]
 fn a_missing_table_leaves_the_rest_of_the_diagram() {
-    let body = format!(r#"{READ}<rectangle at="after" lower-left="(1,1)" dimensions="(1,1)"/>"#);
+    let body = format!("{READ}{AFTER}");
     let (svg, _) = build(&body, "pyodide", None, None);
     assert_eq!(svg.matches("<circle").count(), 0);
+    assert!(svg.contains("after"));
+}
+
+#[test]
+fn a_table_that_is_not_utf8_leaves_the_rest_of_the_diagram() {
+    let body = format!("{READ}{AFTER}");
+    let (svg, _) = build(&body, "pyodide", None, Some(b"a,b\n\xff,2\n"));
+    assert_eq!(svg.matches("<circle").count(), 0);
+    assert!(svg.contains("after"));
+}
+
+#[test]
+fn a_histogram_of_a_missing_table_leaves_the_rest_of_the_diagram() {
+    let body = format!(r#"<read filename="t.csv" name="t"/><histogram data="t['a']"/>{AFTER}"#);
+    let (svg, _) = build(&body, "pyodide", None, None);
     assert!(svg.contains("after"));
 }
 
@@ -77,6 +95,25 @@ fn a_picture_comes_from_the_reader() {
     let (svg, asked) = build(IMAGE, "pyodide", None, Some(&[1, 2, 3]));
     assert!(svg.contains("data:image/png;base64,AQID"));
     assert_eq!(asked, ["p.png"]);
+}
+
+#[test]
+fn a_missing_picture_leaves_the_rest_of_the_diagram() {
+    let body = format!("{IMAGE}{AFTER}");
+    let (svg, _) = build(&body, "pyodide", None, None);
+    assert!(!svg.contains("<image"));
+    assert!(svg.contains("after"));
+}
+
+#[test]
+fn a_bad_svg_picture_leaves_the_rest_of_the_diagram() {
+    let body = format!("{SVG_IMAGE}{AFTER}");
+    let contents: [Option<&'static [u8]>; 3] = [None, Some(b"<svg>\xff</svg>"), Some(b"<svg>")];
+    for contents in contents {
+        let (svg, _) = build(&body, "pyodide", None, contents);
+        assert!(!svg.contains("<foreignObject"));
+        assert!(svg.contains("after"));
+    }
 }
 
 #[test]

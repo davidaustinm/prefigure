@@ -323,7 +323,13 @@ pub fn parse_str(source: &str) -> Result<El, String> {
                     o.text = Some(o.text.take().unwrap_or_default() + &text);
                 }
             }
-            Event::Eof => break,
+            Event::Eof => {
+                // lxml rejects a document that ends with an element still open
+                if let Some(open) = stack.last() {
+                    return Err(format!("unclosed element <{}>", open.borrow().tag));
+                }
+                break;
+            }
             // comments, processing instructions, doctype: skipped, matching
             // how the Python pipeline ignores them
             _ => {}

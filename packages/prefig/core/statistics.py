@@ -14,7 +14,13 @@ def scatter(element, diagram, parent, outline_group):
     points = None
     data = element.get('data', None)
     if data is not None:
-        data = un.retrieve(data)
+        try:
+            data = un.retrieve(data)
+        except KeyError:
+            data = None
+        if not isinstance(data, dict):
+            log.error('A <scatter> @data must name a data table')
+            return
 
         x_field = element.get('x', None)
         if x_field is None:
@@ -68,7 +74,11 @@ def histogram(element, diagram, parent, outline_group):
     if data is None:
         log.error('A <histogram> needs a @data attribute')
         return
-    data = un.valid_eval(data)
+    try:
+        data = un.valid_eval(data)
+    except Exception:
+        log.error(f"Error in <histogram> parsing data={data}")
+        return
 
     minimum = un.valid_eval(element.get('min', '0'))
     maximum = element.get('max', None)
