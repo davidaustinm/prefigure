@@ -272,6 +272,20 @@ export const playgroundModel: PlaygroundModel = {
         } finally {
             actions.setStatus("");
         }
+        // `onSetSource` gives up on a change made while a long compile was
+        // running, so compile again if anything changed in the meantime.
+        // Comparing with what this compile started from, rather than using
+        // `needsCompile`, means a diagram that fails to compile isn't retried
+        // forever. Nothing is awaited between clearing the status and starting
+        // the next compile, so `onSetSource` can't start one in between.
+        const now = getState();
+        if (
+            now.source !== source ||
+            now.compileMode !== mode ||
+            now.dataFiles !== dataFiles
+        ) {
+            actions.compile();
+        }
     }),
     /**
      * Whenever the compile mode changes, we want to recompile as a side effect.

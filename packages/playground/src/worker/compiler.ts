@@ -12,6 +12,25 @@ type Options = Parameters<typeof loadPyodide>[0];
 const DATA_DIR = "/home/pyodide/data-files";
 
 /**
+ * Remove everything inside `dir`, including folders. A link is removed, not
+ * followed.
+ */
+function clearDir(FS: PyodideInterface["FS"], dir: string) {
+    for (const name of FS.readdir(dir) as string[]) {
+        if (name === "." || name === "..") {
+            continue;
+        }
+        const path = `${dir}/${name}`;
+        if (FS.isDir(FS.lstat(path).mode)) {
+            clearDir(FS, path);
+            FS.rmdir(path);
+        } else {
+            FS.unlink(path);
+        }
+    }
+}
+
+/**
  * Sends what PreFigure logs to `prefigBrowserApi.log`, as the wasm builds do.
  * `prefig` is imported first because importing it removes the log's handlers.
  */
@@ -121,11 +140,7 @@ export class PreFigureCompiler {
     _writeDataFiles(dataFiles: readonly DataFile[]) {
         this._checkInit();
         const { FS } = this.pyodide;
-        for (const name of FS.readdir(DATA_DIR) as string[]) {
-            if (name !== "." && name !== "..") {
-                FS.unlink(`${DATA_DIR}/${name}`);
-            }
-        }
+        clearDir(FS, DATA_DIR);
         for (const { name, contents } of dataFiles) {
             FS.writeFile(`${DATA_DIR}/${name}`, contents);
         }

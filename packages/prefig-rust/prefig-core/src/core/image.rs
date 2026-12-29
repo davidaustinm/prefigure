@@ -254,14 +254,18 @@ pub fn image(
     });
 
     if file_type == "svg" {
-        // Python raises here if the file is missing, aborting the siblings
-        let svg_source = diagram
-            .files
-            .read(&source)
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .ok_or_else(|| format!("No such file or directory: '{source}'"))?;
-        let svg_root = xml::parse_str(&svg_source)
-            .map_err(|e| format!("Unable to parse the SVG image {source}: {e}"))?;
+        let Some(bytes) = diagram.files.read(&source) else {
+            log::error!("Unable to read the image file {source}");
+            return Ok(());
+        };
+        let Ok(svg_source) = String::from_utf8(bytes) else {
+            log::error!("The image file {source} is not UTF-8 text");
+            return Ok(());
+        };
+        let Ok(svg_root) = xml::parse_str(&svg_source) else {
+            log::error!("Unable to parse the SVG image {source}");
+            return Ok(());
+        };
         let svg_width = svg_root.borrow().get("width");
         let svg_height = svg_root.borrow().get("height");
 
@@ -295,6 +299,11 @@ pub fn image(
         return Ok(());
     }
 
+    let Some(bytes) = diagram.files.read(&source) else {
+        log::error!("Unable to read the image file {source}");
+        return Ok(());
+    };
+
     let image_el = xml::sub_element(parent, "image");
     diagram.register_svg_element(element, &image_el);
     {
@@ -310,11 +319,6 @@ pub fn image(
     let id = element.borrow().get("id");
     diagram.add_id(&image_el, id.as_deref());
 
-    // Python raises here if the file is missing, aborting the siblings
-    let bytes = diagram
-        .files
-        .read(&source)
-        .ok_or_else(|| format!("No such file or directory: '{source}'"))?;
     let encoded = base64_encode(&bytes);
     image_el
         .borrow_mut()
