@@ -10,6 +10,7 @@ import { RegisterHTMLHandler } from "@mathjax/src/mjs/handlers/html.js";
 import { SerializedMmlVisitor } from "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js";
 import type { MathDocument } from "@mathjax/src/mjs/core/MathDocument.js";
 import type { BuildMessage, DataFile } from "./data-files";
+import "./math-fonts";
 
 /**
  * This is the API used by PreFigure when running in the browser. It implements the necessary
