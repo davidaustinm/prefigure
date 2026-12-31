@@ -70,7 +70,7 @@ describe("Data files in the playground", () => {
         expect(store.getState().needsCompile).toBe(false);
     });
 
-    it("still needs compiling when a file is added during a compile", async () => {
+    it("compiles again when a file is added during a compile", async () => {
         const store = await makeStore();
         let finish = (_: unknown) => {};
         compile.mockReturnValueOnce(
@@ -80,7 +80,13 @@ describe("Data files in the playground", () => {
         store.getActions().addDataFiles([file("a.csv", "x\n1\n")]);
         finish({ svg: "<svg/>", annotations: "", messages: [] });
         await compiling;
-        expect(store.getState().needsCompile).toBe(true);
+        await vi.waitFor(() =>
+            expect(store.getState().needsCompile).toBe(false),
+        );
+        const names = compile.mock.calls.map(([, , files]) =>
+            files.map((f: DataFile) => f.name),
+        );
+        expect(names).toEqual([[], ["a.csv"]]);
     });
 
     it("compiles on its own after a file is added", async () => {
