@@ -70,6 +70,29 @@ def test_a_table_is_read(tmp_path, caplog):
     assert drew_after(root)
 
 
+@pytest.mark.parametrize(
+    "csv, points",
+    [
+        ("a,b\n1, 2\n 3 ,4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\n1_0,2\n", ["105.0,85.0"]),
+        ("a,b,s\n1,2,it's\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,x'\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,'x, y'\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,s,b\n1,'it''s,\n',2\n3,x,4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,s,b\n1,'x'y,2\n3,'x'y'z',4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r\n1,2\r\n3,4\r\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r1,2\r3,4", ["15.0,85.0", "35.0,65.0"]),
+    ],
+)
+def test_a_table_is_read_as_csv_and_float_do(csv, points, tmp_path, caplog):
+    """The Rust port has its own csv reader, tested with these same files."""
+    (tmp_path / "t.csv").write_bytes(csv.encode())
+    root, errors = build(READ + SCATTER, caplog)
+    assert errors == []
+    circles = [el for el in root.iter() if ET.QName(el).localname == "circle"]
+    assert [f"{el.get('cx')},{el.get('cy')}" for el in circles] == points
+
+
 def test_a_missing_table_leaves_the_rest_of_the_diagram(caplog):
     root, errors = build(READ + SCATTER, caplog)
     assert errors == [
