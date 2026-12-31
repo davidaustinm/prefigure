@@ -159,7 +159,9 @@ class PyodideMathLabels(AbstractMathLabels):
         self.math_label_dict = {}
         
     def add_macros(self, macros):
-        pass
+        # a host that can't define macros may leave this out
+        if hasattr(prefigBrowserApi, 'addMacros'):
+            prefigBrowserApi.addMacros(macros or '')
 
     def register_math_label(self, id, text):
         self.text_label_dict[id] = text

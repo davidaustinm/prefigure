@@ -301,6 +301,11 @@ impl Diagram {
                     diagram.external = Some(data_dir);
                 }
             }
+            // in the browser there are no directories: the page supplies files
+            // by the names the source gives them
+            if environment == "pyodide" {
+                diagram.external = None;
+            }
         }
 
         // the color palette applied to the finished SVG

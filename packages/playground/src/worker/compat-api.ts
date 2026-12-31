@@ -4,13 +4,23 @@ import { toBraille } from "./liblouis";
 import { setupEngine, toSpeech, version } from "speech-rule-engine";
 import { mathjax } from "@mathjax/src/mjs/mathjax.js";
 import { TeX } from "@mathjax/src/mjs/input/tex.js";
+import "@mathjax/src/mjs/input/tex/ams/AmsConfiguration.js";
+import "@mathjax/src/mjs/input/tex/newcommand/NewcommandConfiguration.js";
 import { SVG } from "@mathjax/src/mjs/output/svg.js";
 import { liteAdaptor } from "@mathjax/src/mjs/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "@mathjax/src/mjs/handlers/html.js";
 import { SerializedMmlVisitor } from "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js";
 import type { MathDocument } from "@mathjax/src/mjs/core/MathDocument.js";
+import type { MmlNode } from "@mathjax/src/mjs/core/MmlTree/MmlNode.js";
 import type { BuildMessage, DataFile } from "./data-files";
 import "./math-fonts";
+
+/**
+ * What labels are written in: `newcommand` is what lets a publication file define
+ * macros, and `ams` has much of what those macros are written with, such as
+ * `\operatorname` and `\DeclareMathOperator`.
+ */
+const TEX_PACKAGES = ["base", "ams", "newcommand"];
 
 /**
  * This is the API used by PreFigure when running in the browser. It implements the necessary
@@ -25,6 +35,9 @@ export class PrefigBrowserApi {
     mathDocumentMml: MathDocument<any, any, any> | null = null;
     initFinished: Promise<void> = Promise.resolve();
     adaptor = liteAdaptor();
+    private svgOutput = new SVG<any, any, any>({
+        linebreaks: { inline: false },
+    });
     /** The files the current build can read. */
     dataFiles: readonly DataFile[] = [];
     /** What PreFigure has reported during the current build. */
@@ -40,17 +53,7 @@ export class PrefigBrowserApi {
         (async () => {
             // Needed for MathJax
             RegisterHTMLHandler(this.adaptor);
-            const tex = new TeX();
-            const svg = new SVG({
-                linebreaks: {inline: false}
-            });
-            this.mathDocumentSvg = mathjax.document("", {
-                InputJax: tex,
-                OutputJax: svg,
-            });
-            this.mathDocumentMml = mathjax.document("", {
-                InputJax: tex,
-            });
+            this.makeMathDocuments();
 
             await setupEngine({
                 locale: "nemeth",
@@ -63,11 +66,50 @@ export class PrefigBrowserApi {
     }
 
     /**
-     * Get ready to build a diagram that can read `dataFiles`.
+     * Set up MathJax. The TeX input keeps every macro it is given, so a new one
+     * knows none. The output is always the same one, since the parts of the font
+     * in `math-fonts.ts` are readied only for the first.
+     */
+    private makeMathDocuments() {
+        const tex = new TeX({ packages: TEX_PACKAGES });
+        this.mathDocumentSvg = mathjax.document("", {
+            InputJax: tex,
+            OutputJax: this.svgOutput,
+        });
+        this.mathDocumentMml = mathjax.document("", {
+            InputJax: tex,
+        });
+    }
+
+    /**
+     * Get ready to build a diagram that can read `dataFiles`. It starts with no
+     * macros, whatever the last one had.
      */
     startBuild(dataFiles: readonly DataFile[]) {
         this.dataFiles = dataFiles;
         this.messages = [];
+        this.makeMathDocuments();
+    }
+
+    /**
+     * Define the TeX macros of the publication file, or of the diagram's
+     * `<templates>`, for the labels of the current build.
+     */
+    addMacros(macros: string) {
+        if (!this.mathDocumentMml) {
+            throw new Error(
+                "PrefigBrowserApi not correctly initialized (missing mathDocumentMml)",
+            );
+        }
+        // Both documents share the TeX input, so this defines them for both.
+        const node = this.mathDocumentMml.convert(macros, { end: "mathml" });
+        // MathJax puts what went wrong in what it typesets, and nobody sees this.
+        node.walkTree((child: MmlNode) => {
+            const error = child.attributes?.get("data-mjx-error");
+            if (error) {
+                this.log("error", `Error in <macros>: ${error}`);
+            }
+        });
     }
 
     /**

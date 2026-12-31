@@ -210,6 +210,10 @@ class Diagram:
                 data_directory = directories.get('data', None)
                 if data_directory is not None:
                     self.external = data_directory
+            # in the browser there are no directories: the page supplies
+            # files by the names the source gives them
+            if self.environment == 'pyodide':
+                self.external = None
 
         # the color palette applied to the finished SVG
         if diagram_element.get('palette') is None and default_palette is not None:

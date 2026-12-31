@@ -12,7 +12,11 @@ import * as Comlink from "comlink";
 import Worker from "../worker?worker";
 import type { api } from "../worker";
 import type { BuildMessage, DataFile } from "../worker/data-files";
-import { getSourceFromQueryParam } from "../utils/source-query-param";
+import {
+    getPublicationFromQueryParam,
+    getSourceFromQueryParam,
+} from "../utils/source-query-param";
+import { DEFAULT_PUBLICATION } from "../utils/default-publication";
 
 /**
  * Which implementation compiles the diagram:
@@ -91,6 +95,7 @@ interface CompileState {
     source: string;
     mode: "svg" | "tactile";
     dataFiles: DataFile[];
+    publication: string;
 }
 
 export interface PlaygroundModel {
@@ -113,6 +118,9 @@ export interface PlaygroundModel {
     /** Add files, each replacing any other of the same name. */
     addDataFiles: Action<PlaygroundModel, DataFile[]>;
     removeDataFile: Action<PlaygroundModel, string>;
+    /** The text of the publication file, whose settings apply to the diagram. */
+    publication: string;
+    setPublication: Action<PlaygroundModel, string>;
     setSource: Action<PlaygroundModel, string>;
     onSetSource: ThunkOn<PlaygroundModel>;
     setCompiledSource: Action<PlaygroundModel, string>;
@@ -128,7 +136,7 @@ export interface PlaygroundModel {
     compile: Thunk<PlaygroundModel>;
     needsCompile: Computed<PlaygroundModel, boolean>;
     /**
-     * The state of the source code and its data files when it was last compiled.
+     * The state of the source code, its data files and the publication file when it was last compiled.
      */
     lastCompileState: CompileState;
     saveCompileState: Action<PlaygroundModel, CompileState>;
@@ -164,14 +172,21 @@ export const playgroundModel: PlaygroundModel = {
     errorState: "",
     messages: [],
     dataFiles: [],
+    publication: getPublicationFromQueryParam() ?? DEFAULT_PUBLICATION,
     status: "",
     prefigVersion: "",
-    lastCompileState: { source: "", mode: "svg", dataFiles: [] },
+    lastCompileState: {
+        source: "",
+        mode: "svg",
+        dataFiles: [],
+        publication: "",
+    },
     needsCompile: computed(
         (state) =>
             state.source !== state.lastCompileState.source ||
             state.compileMode !== state.lastCompileState.mode ||
-            state.dataFiles !== state.lastCompileState.dataFiles,
+            state.dataFiles !== state.lastCompileState.dataFiles ||
+            state.publication !== state.lastCompileState.publication,
     ),
     saveCompileState: action((state, payload) => {
         state.lastCompileState = payload;
@@ -200,6 +215,9 @@ export const playgroundModel: PlaygroundModel = {
     }),
     removeDataFile: action((state, name) => {
         state.dataFiles = state.dataFiles.filter((file) => file.name !== name);
+    }),
+    setPublication: action((state, payload) => {
+        state.publication = payload;
     }),
     setStatus: action((state, payload) => {
         state.status = payload;
@@ -247,6 +265,7 @@ export const playgroundModel: PlaygroundModel = {
         const source = getState().source;
         const mode = getState().compileMode;
         const dataFiles = getState().dataFiles;
+        const publication = getState().publication;
         const engine = getState().engine;
         const activeCompiler =
             engine === "pyodide" ? pyodideCompiler : wasmCompilerFor(engine);
@@ -257,6 +276,7 @@ export const playgroundModel: PlaygroundModel = {
                 mode,
                 source,
                 dataFiles,
+                publication,
             );
             // console.log("Got compiled results", compiled);
             actions.setCompiledSource(compiled.svg);
@@ -264,7 +284,7 @@ export const playgroundModel: PlaygroundModel = {
             actions.setMessages(compiled.messages);
             // What was compiled, not what is there now: anything that changed in
             // the meantime still needs compiling.
-            actions.saveCompileState({ source, mode, dataFiles });
+            actions.saveCompileState({ source, mode, dataFiles, publication });
         } catch (e) {
             console.error(e);
             actions.setMessages([]);
@@ -282,7 +302,8 @@ export const playgroundModel: PlaygroundModel = {
         if (
             now.source !== source ||
             now.compileMode !== mode ||
-            now.dataFiles !== dataFiles
+            now.dataFiles !== dataFiles ||
+            now.publication !== publication
         ) {
             actions.compile();
         }
@@ -311,7 +332,7 @@ export const playgroundModel: PlaygroundModel = {
         },
     ),
     /**
-     * Whenever the source or a data file changes, we want to debounce and then recompile as a side effect.
+     * Whenever the source, a data file or the publication file changes, we want to debounce and then recompile as a side effect.
      */
     onSetSource: thunkOn(
         (actions, storeActions) => [
@@ -319,6 +340,7 @@ export const playgroundModel: PlaygroundModel = {
             actions.setSource,
             actions.addDataFiles,
             actions.removeDataFile,
+            actions.setPublication,
         ],
         async (actions, target, { getState }) => {
             // Wait a maximum of 2 minutes if we are still loading an engine

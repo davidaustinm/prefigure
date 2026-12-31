@@ -29,9 +29,18 @@ pub fn set_host_api(api: JsValue) {
 }
 
 /// Build a diagram from PreFigure XML source. `format` is "svg" or "tactile".
+/// `publication` is the text of a publication file, whose settings apply to the
+/// diagram; leave it out if there is none.
 /// Returns `{ svg: string, annotations: string | null }`.
 #[wasm_bindgen]
-pub fn build_from_string(format: &str, source: &str) -> Result<JsValue, JsError> {
+pub fn build_from_string(
+    format: &str,
+    source: &str,
+    publication: Option<String>,
+) -> Result<JsValue, JsError> {
+    let publication =
+        prefig_core::engine::parse_publication(publication.as_deref().unwrap_or_default())
+            .map_err(|e| JsError::new(&e))?;
     let labels = host::label_state(format);
     let (svg, annotations) = prefig_core::engine::build_source_with_files(
         format,
@@ -39,7 +48,7 @@ pub fn build_from_string(format: &str, source: &str) -> Result<JsValue, JsError>
         "prefig",
         "pyodide",
         labels,
-        None,
+        publication,
         false,
         Box::new(host::HostFiles),
     )

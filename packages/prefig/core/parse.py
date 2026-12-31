@@ -88,6 +88,23 @@ def mk_diagram(element,
         log.error("Debugging information is available with 'prefig -vv build filename'")
         return
 
+# The <prefigure> element of a parsed publication file, with namespaces removed,
+# whose children set up every diagram.  None if there isn't one.
+def find_publication(tree):
+    ns = {'pf': 'https://prefigure.org'}
+    pubs_with_ns = tree.xpath('//pf:prefigure', namespaces=ns)
+    pubs_without_ns = tree.xpath('//prefigure')
+    try:
+        publication = (pubs_with_ns + pubs_without_ns)[0]
+    except IndexError:
+        log.warning('Publication file should have a <prefigure> element')
+        return None
+    for elem in publication.iter():
+        # comments and processing instructions do not have names
+        if isinstance(elem.tag, str):
+            elem.tag = ET.QName(elem).localname
+    return publication
+
 def parse(filename, format, pub_file, suppress_caption, environment, prefix):
     # Load the publication file, if there is one
     ns = {'pf': 'https://prefigure.org'}
@@ -97,17 +114,7 @@ def parse(filename, format, pub_file, suppress_caption, environment, prefix):
         except:
             log.error(f"Unable to parse publication file {pub_file}")
             return
-        pubs_with_ns = publication.xpath('//pf:prefigure', namespaces=ns)
-        pubs_without_ns = publication.xpath('//prefigure', namespaces=ns)
-        try:
-            publication = (pubs_with_ns + pubs_without_ns)[0]
-            for child in publication:
-                if child.tag is ET.Comment:
-                    continue
-                child.tag = ET.QName(child).localname
-        except IndexError:
-            log.warning('Publication file should have a <prefigure> element')
-            publication = None
+        publication = find_publication(publication)
     else:
         publication = None
 

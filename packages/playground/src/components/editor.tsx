@@ -10,7 +10,6 @@ import type { editor as MonacoEditor } from "monaco-editor";
 import { useStoreState, useStoreActions } from "../state";
 import { convert } from "@naman22khater/data-converter";
 import {
-    Alert,
     Button,
     ButtonGroup,
     Dropdown,
@@ -31,14 +30,14 @@ import {
 } from "react-bootstrap-icons";
 import { saveAs } from "file-saver";
 import { Diagnostic, PrefigureLspClient } from "../lsp-client/client";
-import {
-    compileErrorToDiagnostics,
-    summarizeError,
-} from "../lsp-client/compile-error";
+import { compileErrorToDiagnostics } from "../lsp-client/compile-error";
+import { DEFAULT_PUBLICATION } from "../utils/default-publication";
 import { encodeSourceForQueryParam } from "../utils/source-query-param";
 import { BuildMessages } from "./build-messages";
+import { CompileError } from "./compile-error";
 import { DataFilesButton } from "./data-files";
 import HiddenFileInput from "./file-input";
+import { returnFocusOnEscape } from "./return-focus";
 
 type EditingMode = "xml" | "yaml";
 
@@ -108,9 +107,8 @@ export function SourceEditor() {
     const setSourceXml = useStoreActions((actions) => actions.setSource);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
     const error = useStoreState((state) => state.errorState);
-    const setErrorState = useStoreActions((actions) => actions.setErrorState);
     const dataFiles = useStoreState((state) => state.dataFiles);
-    const [showErrorDetails, setShowErrorDetails] = useState(false);
+    const publication = useStoreState((state) => state.publication);
     const [showShareModal, setShowShareModal] = useState(false);
     const [shareUrl, setShareUrl] = useState("");
     const [copied, setCopied] = useState(false);
@@ -139,13 +137,6 @@ export function SourceEditor() {
             // These should not happen as the selection box will be grayed out.
         }
     }, [editingMode]);
-
-    // Collapse the details section whenever the error changes (including
-    // when it's cleared), so a new failure doesn't inherit the old expanded
-    // state and a dismissed error doesn't leave stale details lying around.
-    useEffect(() => {
-        setShowErrorDetails(false);
-    }, [error]);
 
     // --- Language-server wiring -------------------------------------------
     // A thin client to the PreFigure LSP running in a Web Worker. It validates
@@ -335,22 +326,7 @@ export function SourceEditor() {
                         // Paint any diagnostics that arrived before the editor
                         // finished mounting.
                         applyMarkers();
-                        editor.addAction({
-                            id: "return-focus",
-                            label: "Return focus",
-                            keybindings: [monaco.KeyCode.Escape],
-                            run: () => {
-                                const activeElement =
-                                    document.activeElement instanceof
-                                    HTMLElement
-                                        ? document.activeElement
-                                        : editor.getDomNode();
-                                activeElement?.blur();
-                                if (toolbarRef.current) {
-                                    toolbarRef.current.focus();
-                                }
-                            },
-                        });
+                        returnFocusOnEscape(editor, monaco, toolbarRef);
                     }}
                     options={{
                         minimap: { enabled: false },
@@ -368,35 +344,7 @@ export function SourceEditor() {
                     }}
                 />
             </div>
-            {error && (
-                <Alert
-                    variant="danger"
-                    onClose={() => setErrorState("")}
-                    dismissible
-                    className="compile-error-alert"
-                >
-                    <div className="compile-error-summary">
-                        <strong>Compile error:</strong> {summarizeError(error)}
-                    </div>
-                    {summarizeError(error) !== error.trim() && (
-                        <Button
-                            size="sm"
-                            variant="link"
-                            className="compile-error-toggle"
-                            onClick={() =>
-                                setShowErrorDetails((shown) => !shown)
-                            }
-                        >
-                            {showErrorDetails
-                                ? "Hide details"
-                                : "Show details"}
-                        </Button>
-                    )}
-                    {showErrorDetails && (
-                        <pre className="compile-error-details">{error}</pre>
-                    )}
-                </Alert>
-            )}
+            <CompileError />
             <BuildMessages />
             <Nav className="panel-toolbar" ref={toolbarRef} tabIndex={0}>
                 <Button
@@ -467,6 +415,9 @@ export function SourceEditor() {
                         onClick={() => {
                             const url = new URL(window.location.href);
                             url.search = `?s=${encodeSourceForQueryParam(sourceXml)}`;
+                            if (publication !== DEFAULT_PUBLICATION) {
+                                url.search += `&p=${encodeSourceForQueryParam(publication)}`;
+                            }
                             setShareUrl(url.toString());
                             setCopied(false);
                             setShowShareModal(true);

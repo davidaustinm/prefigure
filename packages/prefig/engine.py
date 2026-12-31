@@ -81,18 +81,34 @@ def build(
     return filename
 
 
-# Build from an input string and return a string formed from
-# an XML tree containing the SVG and annotation trees
-def build_from_string(format, input_string, environment="pyodide"):
+# Parse a string of XML, which description names in the message if we can't
+def _parse_string(xml_string, description):
+    # lxml refuses a string that declares an encoding, as an XML file usually
+    # does, so we hand it bytes and say what they are
+    parser = ET.XMLParser(encoding='utf-8')
     try:
-        tree = ET.fromstring(input_string)
+        return ET.fromstring(xml_string.encode('utf-8'), parser)
     except ET.XMLSyntaxError as e:
         # Malformed source (e.g. a mismatched/unclosed tag) is a normal
         # authoring mistake, not an internal error, so we raise a short,
         # single-line message instead of letting the raw lxml exception
         # (and, in the playground, a Pyodide traceback around it) reach
         # whoever is calling us.
-        raise ValueError(f"PreFigure source is not well-formed XML: {e}") from None
+        raise ValueError(f"{description} is not well-formed XML: {e}") from None
+
+# Build from an input string and return a string formed from
+# an XML tree containing the SVG and annotation trees.  There may be no
+# files here to look for a publication file in, so publication_string is
+# what it says.  If it is empty, none is applied.
+def build_from_string(format, input_string, environment="pyodide",
+                      publication_string=None):
+    publication = None
+    if publication_string is not None and publication_string.strip():
+        publication = core.parse.find_publication(
+            _parse_string(publication_string, "PreFigure publication file")
+        )
+
+    tree = _parse_string(input_string, "PreFigure source")
     log.setLevel(logging.DEBUG)
     ns = {'pf': 'https://prefigure.org'}
     diagrams_with_ns = tree.xpath('//pf:diagram', namespaces=ns)
@@ -120,7 +136,7 @@ def build_from_string(format, input_string, environment="pyodide"):
     output_string = core.parse.mk_diagram(
         diagram,
         format,
-        None,     # publication file
+        publication,
         "prefig", # filename needed for label generation
         False,    # suppress caption
         None,     # diagram number

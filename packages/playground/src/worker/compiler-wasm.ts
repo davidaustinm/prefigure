@@ -13,6 +13,7 @@ interface PrefigWasmModule {
     build_from_string: (
         format: string,
         source: string,
+        publication?: string,
     ) => { svg: string; annotations: string | null };
 }
 
@@ -24,7 +25,8 @@ interface PrefigWasmModule {
  * crate (see `packages/prefig-wasm`):
  *
  *  - **mathjax** (`pkg-web`, the default build): math is rendered by the host's
- *    MathJax via the `processMath` callback on `prefigBrowserApi`.
+ *    MathJax via the `processMath` callback on `prefigBrowserApi`, which also
+ *    gets the macros a publication file defines.
  *  - **ratex** (`pkg-web-native`, the `ratex` cargo feature): math is rendered
  *    by the pure-Rust RaTeX engine embedded in the wasm module — no host math
  *    callback needed.
@@ -71,18 +73,20 @@ export class PreFigureWasmCompiler {
 
     /**
      * Compile PreFigure source, returning the SVG, any annotations, and what
-     * PreFigure logged. The diagram can use `dataFiles`.
+     * PreFigure logged. The diagram can use `dataFiles`, and `publication` is the
+     * text of the publication file to apply to it.
      */
     async compile(
         mode: "svg" | "tactile",
         source: string,
         dataFiles: readonly DataFile[] = [],
+        publication = "",
     ): Promise<CompileResult> {
         if (!this.wasm) {
             throw new Error("Compiler not initialized");
         }
         prefigBrowserApi.startBuild(dataFiles);
-        const result = this.wasm.build_from_string(mode, source);
+        const result = this.wasm.build_from_string(mode, source, publication);
         return {
             svg: result.svg,
             annotations: result.annotations ?? "",

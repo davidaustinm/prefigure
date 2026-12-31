@@ -124,5 +124,8 @@ fn the_reader_is_asked_for_the_path_python_would_open() {
         assert_eq!(asked, [format!("data/{name}")]);
         let (_, asked) = build(body, "pf_cli", Some(publication), None);
         assert_eq!(asked, [format!("assets/{name}")]);
+        // a page has files but no directories to put them in
+        let (_, asked) = build(body, "pyodide", Some(publication), None);
+        assert_eq!(asked, [name]);
     }
 }

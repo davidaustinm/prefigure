@@ -43,6 +43,21 @@ body,
     flex-grow: 1;
 }
 
+.editor-container[hidden] {
+    display: none;
+}
+
+/* Takes the place of a panel's heading, so it is as high as the one next to it. */
+.editor-tabs {
+    padding: 0 10px;
+    background-color: #f5f5f5;
+    font-size: 1.1em;
+    line-height: 1.2;
+}
+.editor-tabs .nav-link {
+    padding: 4px 10px 5px;
+}
+
 .panel {
     margin: 0;
     padding: 0;
