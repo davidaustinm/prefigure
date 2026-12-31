@@ -67,6 +67,44 @@ fn a_table_comes_from_the_reader() {
     assert_eq!(asked, ["t.csv"]);
 }
 
+/// How Python's `csv` and `float` read a table: the same files and points as
+/// `test_a_table_is_read_as_csv_and_float_do` in `packages/tests/test_missing_files.py`.
+#[test]
+fn a_table_is_read_as_python_reads_it() {
+    let cases: [(&'static str, &[&str]); 9] = [
+        ("a,b\n1, 2\n 3 ,4\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b\n1_0,2\n", &["105.0,85.0"]),
+        ("a,b,s\n1,2,it's\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,x'\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,'x, y'\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        (
+            "a,s,b\n1,'it''s,\n',2\n3,x,4\n",
+            &["15.0,85.0", "35.0,65.0"],
+        ),
+        (
+            "a,s,b\n1,'x'y,2\n3,'x'y'z',4\n",
+            &["15.0,85.0", "35.0,65.0"],
+        ),
+        ("a,b\r\n1,2\r\n3,4\r\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r1,2\r3,4", &["15.0,85.0", "35.0,65.0"]),
+    ];
+    for (csv, points) in cases {
+        let (svg, _) = build(READ, "pyodide", None, Some(csv.as_bytes()));
+        let drawn: Vec<String> = svg
+            .split("<circle")
+            .skip(1)
+            .map(|circle| {
+                let value = |name: &str| {
+                    let from = circle.find(name).unwrap() + name.len();
+                    circle[from..].split('"').next().unwrap().to_string()
+                };
+                format!("{},{}", value(" cx=\""), value(" cy=\""))
+            })
+            .collect();
+        assert_eq!(drawn, points, "{csv:?}");
+    }
+}
+
 #[test]
 fn a_missing_table_leaves_the_rest_of_the_diagram() {
     let body = format!("{READ}{AFTER}");
