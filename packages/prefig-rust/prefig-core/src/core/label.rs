@@ -284,8 +284,8 @@ fn position_svg_label(element: &El, diagram: &mut Diagram, ctm: &CTM, group: &El
         }
     }
 
-    let label_color = element.borrow().get("color");
     diagram.apply_defaults("label", element);
+    let label_color = element.borrow().get("color");
 
     let mut font_family = element
         .borrow()

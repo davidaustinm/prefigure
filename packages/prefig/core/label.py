@@ -497,9 +497,9 @@ def position_svg_label(element, diagram, ctm, group):
     # comprised of text, with italics and bold, and <m> tags.
     # Our first task is to extract all of these components and measure them
     # These lists contain: font, size, italics, bold, color
-    label_color = element.get("color", None)
-
     diagram.apply_defaults('label', element)
+
+    label_color = element.get("color", None)
 
     font_family = element.get('font', 'sans-serif').lower().strip()
     if font_family not in allowed_fonts:

@@ -231,6 +231,13 @@ class Diagram:
             for child in templates_element:
                 self.defaults[child.tag] = child
 
+        # a default may apply styles, as any element may.  Now that every
+        # style is defined, we replace @apply-styles in each default with
+        # the attributes it supplies, so a default only ever holds plain
+        # attributes.  The default's own attributes take precedence.
+        for default in self.defaults.values():
+            self.apply_styles(default)
+
         author_annotations = self.diagram_element.xpath('.//annotations')
         self.author_annotations_present = len(author_annotations) > 0
         if self.author_annotations_present:
