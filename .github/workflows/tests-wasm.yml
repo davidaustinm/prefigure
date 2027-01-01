@@ -1,0 +1,48 @@
+name: wasm tests
+
+# The tests of the wasm build (packages/prefig-wasm) take a few minutes, since
+# they build both wasm packages first, and rarely break, so they run once a
+# month rather than on every pull request. Run them by hand from the Actions
+# tab after working on the wasm package.
+on:
+  schedule:
+    - cron: "0 6 1 * *" # 06:00 UTC on the first of each month
+  workflow_dispatch:
+
+# Read-only access to GHCR so the cached dev container image can be pulled.
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  test:
+    # Runs inside the repo's dev container (.devcontainer/), which provides the
+    # Rust toolchain with the wasm32 target, wasm-pack, Node and the npm
+    # workspace deps (vitest comes from the root node_modules).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # This workflow only consumes the cached dev container image
+      # (push: never); build-and-deploy.yml publishes it on main-branch pushes.
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Run wasm tests in dev container
+        uses: devcontainers/ci@v0.3
+        with:
+          configFile: .devcontainer/devcontainer.json
+          imageName: ghcr.io/${{ github.repository }}/devcontainer
+          cacheFrom: ghcr.io/${{ github.repository }}/devcontainer
+          push: never
+          # `npm test` builds the MathJax and RaTeX wasm packages for Node, then
+          # runs every test file. The tests use stand-ins for MathJax, so this
+          # needs no `prefig init`. `set -e` so any failing step fails the job.
+          runCmd: |
+            set -e
+            cd packages/prefig-wasm
+            npm test

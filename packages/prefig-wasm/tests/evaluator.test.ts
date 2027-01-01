@@ -88,7 +88,7 @@ describe("build_from_string", () => {
         // The wasm build runs in the "pyodide" environment, where a diagram with
         // no explicit <annotations> still gets default speech annotations
         // (Python's Diagram.annotate_source -> annotations.diagram_to_speech).
-        expect(annotations).toMatch(/^<diagram><annotations>/);
+        expect(annotations).toMatch(/^<diagram><annotations language="en">/);
         expect(annotations).toContain("A circle element"); // per-element speech
     });
 
