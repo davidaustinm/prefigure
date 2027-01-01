@@ -1,0 +1,12 @@
+<diagram dimensions="(300,200)" margins="5" palette="bright">
+  <!-- This diagram chooses the publication file's "bright" palette, which
+       extends Okabe-Ito, instead of the default palette.  The lines are
+       thick from the publication file's default for a line, and the label
+       uses its macro \R. -->
+  <coordinates bbox="(0,0,6,4)">
+    <line p1="(0,1)" p2="(6,1)" stroke="blue"/>
+    <line p1="(0,2)" p2="(6,2)" stroke="highlight"/>
+    <line p1="(0,3)" p2="(6,3)" stroke="red"/>
+    <label anchor="(3,3.6)"><m>\R^2</m></label>
+  </coordinates>
+</diagram>

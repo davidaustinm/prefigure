@@ -47,6 +47,7 @@ impl BrailleTranslator for StubBraille {
 }
 
 /// A `LabelState` wired to the fixed stubs above (no external services).
+#[allow(dead_code)]
 pub fn stub_labels() -> LabelState {
     LabelState {
         math: Box::new(StubMath),
@@ -74,4 +75,14 @@ pub fn collect_xml(dir: &Path, out: &mut Vec<PathBuf>) {
             out.push(path);
         }
     }
+}
+
+/// The publication file of an example category, `pf_publication.xml` in
+/// `category_dir`, if it has one. The Python snapshots are built with it, so
+/// the parity tests build with it too.
+#[allow(dead_code)]
+pub fn category_publication(category_dir: &Path) -> Option<xml::El> {
+    let text = std::fs::read_to_string(category_dir.join("pf_publication.xml")).ok()?;
+    prefig_core::engine::parse_publication(&text)
+        .unwrap_or_else(|e| panic!("{}: {e}", category_dir.display()))
 }

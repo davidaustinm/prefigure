@@ -1,0 +1,32 @@
+<prefigure>
+  <!-- Every diagram in this category is built with this publication file,
+       so its palettes, styles, defaults and macros are all in use.  -->
+
+  <!-- The default palette only adds "highlight", so other color names
+       stay as they are.  A diagram may choose "bright" instead. -->
+  <define-palette name="corpus">
+    <color name="highlight" value="#CC79A7"/>
+  </define-palette>
+  <define-palette name="bright" extends="okabe-ito">
+    <color name="highlight" value="#CC79A7"/>
+  </define-palette>
+  <palette name="corpus"/>
+
+  <define-style name="dashed" dash="5 5" stroke="red"/>
+  <define-style name="thick" thickness="6" stroke="purple"/>
+
+  <!-- Defaults.  A default may apply styles, and its own attributes take
+       precedence over its styles'.  A style may be defined after a
+       default that applies it. -->
+  <graph apply-styles="dashed"/>
+  <circle stroke="green" apply-styles="dashed"/>
+  <line apply-styles="late"/>
+  <label apply-styles="loud"/>
+  <point fill="orange"/>
+  <define-style name="late" stroke="orange" thickness="4"/>
+  <define-style name="loud" color="blue"/>
+
+  <macros>
+    \newcommand{\R}{\mathbb{R}}
+  </macros>
+</prefigure>

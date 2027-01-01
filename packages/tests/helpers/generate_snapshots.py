@@ -26,7 +26,8 @@ SNAPSHOTS = TESTS_DIR / "snapshots"
 
 # Input corpus (a directory under tests/) -> its category subdirectories.
 CORPORA = {
-    "examples": ("hand_crafted", "extracted_from_docs", "uses_external_data"),
+    "examples": ("hand_crafted", "extracted_from_docs", "uses_external_data",
+                 "publication"),
 }
 
 # SVGs with only <defs> (or less) mean the diagram did not really build; skip

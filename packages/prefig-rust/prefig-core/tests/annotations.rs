@@ -73,8 +73,15 @@ fn annotations_match_python() {
             current_dir = Some(dir);
         }
 
-        let built =
-            prefig_core::engine::build_source("svg", &source, stem, "pretext", stub_labels());
+        let built = prefig_core::engine::build_source_with(
+            "svg",
+            &source,
+            stem,
+            "pretext",
+            stub_labels(),
+            common::category_publication(source_path.parent().unwrap()),
+            false,
+        );
         let expected = fs::read_to_string(snapshot).unwrap();
         let diffs = match built {
             Ok((_svg, Some(annotations))) => svg_compare::compare(&annotations, &expected, 1e-2),

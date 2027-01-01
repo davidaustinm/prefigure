@@ -12,6 +12,7 @@
 //! compared as pictures instead — see the three groups below. The text
 //! comparator is exercised by the self-check tests.
 
+mod common;
 mod raster_compare;
 mod svg_compare;
 
@@ -213,12 +214,14 @@ fn rust_output_matches_python() {
             current_dir = Some(dir);
         }
 
-        let built = prefig_core::engine::build_source(
+        let built = prefig_core::engine::build_source_with(
             "svg",
             &source,
             &stem,
             "pretext",
             LabelState::local("svg"),
+            common::category_publication(source_path.parent().unwrap()),
+            false,
         );
 
         match check_for(&name) {
