@@ -22,6 +22,7 @@ tests/
     expr.py               # expression eval + structural value comparison
     generate_snapshots.py     # regenerate snapshots/ from examples/
     generate_expressions.py   # refresh expected values in expression_tests.json
+    generate_publication_schema.py  # regenerate the defaults in pf_publication.rnc
 
   examples/               # ── neutral inputs ── all source diagrams (+ data/)
     hand_crafted/          # bundled with the package (8)
