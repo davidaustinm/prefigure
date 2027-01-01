@@ -297,16 +297,13 @@ def png(
             pass
 
 def validate_source(xml_file):
+    # A source file holds a diagram, in no namespace or in the PreFigure
+    # namespace.  A publication file has a <prefigure> element at its root
+    # and no diagram.  PreTeXt wraps a diagram in a <prefigure> element too,
+    # so the root alone doesn't make a publication file.
     log_level = log.getEffectiveLevel()
     log.setLevel(logging.INFO)
-    # we first load the RelaxNG schema
-    engine_dir = Path(__file__).parent
-    schema_rng = engine_dir / "resources" / "schema" / "pf_adapter.rng"
-    schema = ET.RelaxNG(file=schema_rng)
 
-    log.info(f"Validating {xml_file} with PreFigure schema {schema_rng}")
-
-    # now load the XML file and look for diagrams either in a pf namespace or no
     try:
         tree = ET.parse(xml_file)
     except:
@@ -318,64 +315,60 @@ def validate_source(xml_file):
     diagrams = tree.xpath('//diagram')
     all_diagrams = pf_diagrams + diagrams
 
-    # iterate through the diagrams we have found
-    for num, diagram in enumerate(all_diagrams):
-        tactile_attr_dict = {}
-        # strip out the namespace, if one is present
-        for elem in diagram.getiterator():
-            # Skip comments and processing instructions,
-            # because they do not have names
-            if not (
-                isinstance(elem, ET._Comment)
-                or isinstance(elem, ET._ProcessingInstruction)
-            ):
-                # Remove a namespace URI in the element's name
-                elem.tag = ET.QName(elem).localname
+    schema_dir = Path(__file__).parent / "resources" / "schema"
+    root = tree.getroot()
+    if ET.QName(root).localname == 'prefigure' and len(all_diagrams) == 0:
+        schema_rng = schema_dir / "pf_publication.rng"
+        elements = [(root, "Publication file")]
+    else:
+        schema_rng = schema_dir / "pf_adapter.rng"
+        if len(all_diagrams) == 1:
+            elements = [(all_diagrams[0], "Diagram")]
+        else:
+            elements = [(diagram, f"Diagram {num+1}")
+                        for num, diagram in enumerate(all_diagrams)]
+    schema = ET.RelaxNG(file=schema_rng)
 
-                # save and remove attributes that begin with 'tactile-' 
-                tactile_attrs = {}
-                for attr, value in elem.attrib.items():
-                    if attr.startswith('tactile-'):
-                        tactile_attrs[attr[8:]] = value
-                        elem.attrib.pop(attr)
-                tactile_attr_dict[elem] = tactile_attrs
+    log.info(f"Validating {xml_file} with PreFigure schema {schema_rng}")
+    for element, name in elements:
+        validate_element(schema, element, name)
 
-        # now validate
-        try:
-            schema.assertValid(diagram)
-            if len(all_diagrams) == 1:
-                log.info("Diagram is valid for SVG production")
-            else:
-                log.warning(f"diagram {num+1} is valid for SVG production")
-        except:
-            if len(all_diagrams) == 1:
-                log.info("Diagram failed validation for SVG production")
-            else:
-                log.warning(f"diagram {num+1} failed validation for SVG production")
-
-    # now validate tactile diagram
-    for diagram in all_diagrams:
-        # work through the XML tree and replace tactile attributes
-        for elem in diagram.getiterator():
-            if not (
-                    isinstance(elem, ET._Comment)
-                    or isinstance(elem, ET._ProcessingInstruction)
-            ):
-                tactile_attrs = tactile_attr_dict[elem]
-                for attr, value in tactile_attrs.items():
-                    elem.set(attr, value)
-                    
-        # now validate
-        try:
-            schema.assertValid(diagram)
-            if len(all_diagrams) == 1:
-                log.info("Diagram is valid for tactile production")
-            else:
-                log.warning(f"diagram {num+1} is valid for tactile production")
-        except:
-            if len(all_diagrams) == 1:
-                log.info("Diagram failed validation for tactile production")
-            else:
-                log.warning(f"diagram {num+1} failed validation for tactile production")
-                
     log.setLevel(log_level)
+
+# Validate element, a diagram or a publication file, for SVG and then for
+# tactile production.  An attribute that begins with 'tactile-' replaces
+# the attribute it names in tactile production, so it is left out for SVG.
+def validate_element(schema, element, name):
+    tactile_attr_dict = {}
+    for elem in element.iter():
+        # Skip comments and processing instructions,
+        # because they do not have names
+        if isinstance(elem, (ET._Comment, ET._ProcessingInstruction)):
+            continue
+        # Remove a namespace URI in the element's name
+        elem.tag = ET.QName(elem).localname
+
+        # save and remove attributes that begin with 'tactile-'
+        tactile_attrs = {}
+        for attr, value in elem.attrib.items():
+            if attr.startswith('tactile-'):
+                tactile_attrs[attr[8:]] = value
+                elem.attrib.pop(attr)
+        tactile_attr_dict[elem] = tactile_attrs
+
+    report_validation(schema, element, name, "SVG")
+
+    # replace attributes with their tactile versions
+    for elem, tactile_attrs in tactile_attr_dict.items():
+        for attr, value in tactile_attrs.items():
+            elem.set(attr, value)
+
+    report_validation(schema, element, name, "tactile")
+
+def report_validation(schema, element, name, production):
+    if schema.validate(element):
+        log.info(f"{name} is valid for {production} production")
+        return
+    log.error(f"{name} failed validation for {production} production")
+    for entry in schema.error_log:
+        log.error(f"  line {entry.line}: {entry.message}")
