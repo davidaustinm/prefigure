@@ -10,7 +10,10 @@ pub fn circle(element: &El, diagram: &mut Diagram, parent: &El, outline_group: O
     diagram.apply_styles(element);
     let center_attr = element.borrow().get("center");
     let Some(center) = eval_point(diagram, center_attr.as_deref()) else {
-        log::error!("Error in <circle> parsing center={center_attr:?}");
+        log::error!(
+            "Error in <circle> parsing center={}",
+            center_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     let radius_attr = element.borrow().get_or("radius", "1");
@@ -64,7 +67,10 @@ pub fn ellipse(element: &El, diagram: &mut Diagram, parent: &El, outline_group: 
     diagram.apply_styles(element);
     let center_attr = element.borrow().get("center");
     let Some(center) = eval_point(diagram, center_attr.as_deref()) else {
-        log::error!("Error in <ellipse> parsing center={center_attr:?}");
+        log::error!(
+            "Error in <ellipse> parsing center={}",
+            center_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     let axes_attr = element.borrow().get_or("axes", "(1,1)");
@@ -168,7 +174,10 @@ pub fn arc(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opti
     } else {
         let center_attr = element.borrow().get("center");
         let Some(center) = eval_point(diagram, center_attr.as_deref()) else {
-            log::error!("Error in <arc> parsing center={center_attr:?}");
+            log::error!(
+                "Error in <arc> parsing center={}",
+                center_attr.as_deref().unwrap_or("None")
+            );
             return;
         };
         let range_attr = element.borrow().get("range");
@@ -177,7 +186,10 @@ pub fn arc(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opti
             .and_then(|attr| diagram.ctx.valid_eval(attr).ok())
             .and_then(|v| v.as_vec_f64().ok())
         else {
-            log::error!("Error in <arc> parsing range={range_attr:?}");
+            log::error!(
+                "Error in <arc> parsing range={}",
+                range_attr.as_deref().unwrap_or("None")
+            );
             return;
         };
         (center, (range[0], range[1]))
@@ -189,7 +201,10 @@ pub fn arc(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opti
         .and_then(|attr| diagram.ctx.valid_eval(attr).ok())
         .and_then(|v| v.as_num().ok())
     else {
-        log::error!("Error in <arc> parsing radius={radius_attr:?}");
+        log::error!(
+            "Error in <arc> parsing radius={}",
+            radius_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     let sector = element.borrow().get_or("sector", "no") == "yes";

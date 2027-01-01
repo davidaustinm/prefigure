@@ -33,7 +33,10 @@ fn eval_by(diagram: &mut Diagram, element: &El, tag: &str) -> Option<Vec<f64>> {
     {
         Some(v) => Some(v),
         None => {
-            log::error!("Error in <{tag}> parsing by={attr:?}");
+            log::error!(
+                "Error in <{tag}> parsing by={}",
+                attr.as_deref().unwrap_or("None")
+            );
             None
         }
     }
@@ -78,7 +81,10 @@ pub fn transform_basis(
             Some((v1, v2))
         });
     let Some((v1, v2)) = vectors else {
-        log::error!("Error in <change-basis> parsing basis={attr:?}");
+        log::error!(
+            "Error in <change-basis> parsing basis={}",
+            attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     // the basis vectors are the columns
@@ -98,7 +104,10 @@ pub fn transform_rotate(
         .and_then(|a| diagram.ctx.valid_eval(a).ok())
         .and_then(|v| v.as_num().ok())
     else {
-        log::error!("Error in <rotate> parsing by={by_attr:?}");
+        log::error!(
+            "Error in <rotate> parsing by={}",
+            by_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     let about_attr = element.borrow().get_or("about", "(0,0)");
@@ -130,7 +139,10 @@ pub fn transform_scale(
         .as_deref()
         .and_then(|a| diagram.ctx.valid_eval(a).ok())
     else {
-        log::error!("Error in <scale> parsing by={by_attr:?}");
+        log::error!(
+            "Error in <scale> parsing by={}",
+            by_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     match &value {
@@ -163,7 +175,10 @@ pub fn set_eye(element: &El, diagram: &mut Diagram, _root: &El, _outline_group: 
         .and_then(|a| diagram.ctx.valid_eval(a).ok())
         .and_then(|v| v.as_vec_f64().ok())
     else {
-        log::error!("Error in <set-eye> parsing eye={attr:?}");
+        log::error!(
+            "Error in <set-eye> parsing eye={}",
+            attr.as_deref().unwrap_or("None")
+        );
         return;
     };
     if eye.len() == 3 {
