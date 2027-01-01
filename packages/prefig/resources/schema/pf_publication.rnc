@@ -2,12 +2,12 @@
 # When copying into another repository, record the commit hash here so future
 # resyncs can be scoped with: git diff <hash>..HEAD -- packages/prefig/resources/schema/pf_publication.rnc
 # Last updated: commit <hash> (<date>)
-#
+
 # A publication file, pf_publication.xml, sets up every diagram built with
 # it.  It includes the diagram schema, pf_schema.rnc, for the patterns they
 # share.  Another schema can reach the content of a publication file without
 # its <prefigure> element by including this one with its start replaced:
-#
+
 #     include "pf_publication.rnc" { start = PublicationContent }
 grammar {
 
