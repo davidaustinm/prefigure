@@ -142,7 +142,8 @@ pub fn grid(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opt
 
     let thickness = element.borrow().get_or("thickness", "1");
     let stroke = element.borrow().get_or("stroke", "#ccc");
-    let id = element.borrow().get_or("id", "grid");
+    let id = element.borrow().get("id");
+    let id = id.unwrap_or_else(|| diagram.default_id("grid"));
     let id = diagram.prepend_id_prefix(&id);
     let grid = xml::sub_element(parent, "g");
     {
@@ -372,15 +373,17 @@ pub fn grid(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Opt
 /// <grid-axes>: a grid and axes with automatic spacing, wrapped in a group.
 pub fn grid_axes(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Option<&El>) {
     diagram.apply_styles(element);
-    let id = element.borrow().get_or("id", "grid-axes");
+    let id = element.borrow().get("id");
+    let id = id.unwrap_or_else(|| diagram.default_id("grid-axes"));
     let id = diagram.prepend_id_prefix(&id);
     let group = xml::sub_element(parent, "g");
     group.borrow_mut().set("id", &id);
     diagram.register_svg_element(element, &group);
 
-    let annotation_id = diagram.prepend_id_prefix("grid-axes");
-    let grid_id = diagram.prepend_id_prefix("grid");
-    let axes_id = diagram.prepend_id_prefix("axes");
+    // the annotations refer to the ids the group, grid and axes are given
+    let annotation_id = id.clone();
+    let grid_id = diagram.default_id("grid");
+    let axes_id = diagram.default_id("axes");
 
     let group_annotation = xml::new_element("annotation");
     group_annotation.borrow_mut().set("ref", &annotation_id);

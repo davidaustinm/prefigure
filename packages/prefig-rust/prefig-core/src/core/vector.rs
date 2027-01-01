@@ -162,6 +162,8 @@ fn alignment_for_half_quadrant(hq: i64) -> (&'static str, f64) {
 fn add_label(element: &El, diagram: &mut Diagram, parent: &El) {
     let el = xml::deep_copy(element);
     el.borrow_mut().tag = "label".to_string();
+    // the copy keeps the element's id, which the label mustn't repeat
+    el.borrow_mut().pop_attr("id");
 
     let alignment = element.borrow().get("alignment");
     let user_offset = element.borrow().get("offset");

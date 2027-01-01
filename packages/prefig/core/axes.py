@@ -164,7 +164,9 @@ class Axes():
         self.stroke = element.get('stroke', 'black')
         self.thickness = element.get('thickness', '2')
 
-        id = element.get('id', 'axes')
+        id = element.get('id')
+        if id is None:
+            id = diagram.default_id('axes')
         default_id = diagram.prepend_id_prefix(id)
         self.axes = ET.SubElement(parent, 'g',
                                   attrib={

@@ -401,6 +401,10 @@ pub fn triangle(element: &El, diagram: &mut Diagram, parent: &El, outline_group:
     element.borrow_mut().set("outline", "tactile");
 
     element_cp.borrow_mut().tag = "polygon".to_string();
+    // the group keeps the triangle's id and handle, which the polygon
+    // mustn't repeat
+    element_cp.borrow_mut().pop_attr("id");
+    element_cp.borrow_mut().pop_attr("at");
     element_cp.borrow_mut().set("closed", "yes");
     let vertices_str = element_cp.borrow().get_or("vertices", "");
     element_cp.borrow_mut().set("points", &vertices_str);

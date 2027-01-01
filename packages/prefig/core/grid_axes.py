@@ -123,7 +123,7 @@ def grid(element, diagram, parent, outline_group):
     stroke = element.get('stroke', r'#ccc')
     id = element.get('id')
     if id is None:
-        id = 'grid'
+        id = diagram.default_id('grid')
     id = diagram.prepend_id_prefix(id)
     grid = ET.SubElement(parent, 'g',
                          attrib={
@@ -280,7 +280,9 @@ def grid(element, diagram, parent, outline_group):
 
 def grid_axes(element, diagram, parent, outline_group):
     diagram.apply_styles(element)
-    id = element.get('id', 'grid-axes')
+    id = element.get('id')
+    if id is None:
+        id = diagram.default_id('grid-axes')
     id = diagram.prepend_id_prefix(id)
     group = ET.SubElement(parent, 'g',
                           attrib=
@@ -290,9 +292,10 @@ def grid_axes(element, diagram, parent, outline_group):
     )
     diagram.register_svg_element(element, group)
 
-    annotation_id = diagram.prepend_id_prefix('grid-axes')
-    grid_id = diagram.prepend_id_prefix('grid')
-    axes_id = diagram.prepend_id_prefix('axes')
+    # the annotations refer to the ids the group, grid and axes are given
+    annotation_id = id
+    grid_id = diagram.default_id('grid')
+    axes_id = diagram.default_id('axes')
 
     group_annotation = ET.Element('annotation')
     group_annotation.set('ref', annotation_id)

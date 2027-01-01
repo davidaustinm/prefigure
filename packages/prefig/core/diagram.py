@@ -136,6 +136,8 @@ class Diagram:
 
         # each SVG element will have an id, we'll store a count of ids here
         self.ids = {}
+        # how many times each default id has been given out; see default_id
+        self.default_id_counts = {}
 
         # track reusables that have been added for outlining
         self.reusables = {}
@@ -304,6 +306,16 @@ class Diagram:
                 result_id = id
         result_id = self.prepend_id_prefix(result_id)
         return result_id
+
+    def default_id(self, name):
+        # The id of an element that is named by what it is, such as the
+        # axes, when the author gives no @at.  The first keeps the name so
+        # that annotations can refer to it, and later ones are numbered
+        # from 2, so no id is repeated.
+        count = self.default_id_counts.get(name, 0) + 1
+        self.default_id_counts[name] = count
+        id = name if count == 1 else f"{name}-{count}"
+        return self.find_id(None, id)
 
     def append_id_suffix(self, element):
         return self.find_id(element, element.get('id', None))

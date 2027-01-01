@@ -206,7 +206,8 @@ pub fn axes(element: &El, diagram: &mut Diagram, parent: &El, _outline_group: Op
     let stroke = element.borrow().get_or("stroke", "black");
     let thickness = element.borrow().get_or("thickness", "2");
 
-    let id = element.borrow().get_or("id", "axes");
+    let id = element.borrow().get("id");
+    let id = id.unwrap_or_else(|| diagram.default_id("axes"));
     let default_id = diagram.prepend_id_prefix(&id);
     let axes_g = xml::sub_element(parent, "g");
     {

@@ -237,6 +237,10 @@ def triangle(element, diagram, parent, outline_group):
     element.set('outline', 'tactile')
 
     element_cp.tag = 'polygon'
+    # the group keeps the triangle's id and handle, which the polygon
+    # mustn't repeat
+    element_cp.attrib.pop('id', None)
+    element_cp.attrib.pop('at', None)
     element_cp.set('closed', 'yes')
     element_cp.set('points', element_cp.get('vertices'))
     element_cp.set('stroke', element_cp.get('stroke', 'black'))

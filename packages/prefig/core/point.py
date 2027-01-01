@@ -166,6 +166,8 @@ def add_label(element, diagram, parent):
     # We'll create a new XML element describing the label
     el = copy.deepcopy(element)
     el.tag = 'label'
+    # the copy keeps the element's id, which the label mustn't repeat
+    el.attrib.pop('id', None)
 
     if element.get('alignment', '').strip() == 'e':
         element.set('alignment', 'east')
