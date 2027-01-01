@@ -148,12 +148,14 @@ export class PreFigureCompiler {
 
     /**
      * Compile the given PreFigure source, returning the SVG, any annotations, and
-     * what PreFigure logged. The diagram can use `dataFiles`.
+     * what PreFigure logged. The diagram can use `dataFiles`, and `publication` is
+     * the text of the publication file to apply to it.
      */
     async compile(
         mode: "svg" | "tactile",
         source: string,
         dataFiles: readonly DataFile[] = [],
+        publication = "",
     ): Promise<CompileResult> {
         this._checkInit();
         this._writeDataFiles(dataFiles);
@@ -161,7 +163,11 @@ export class PreFigureCompiler {
 
         const result = await this.pyodide.runPython(`
 import prefig
-prefig.engine.build_from_string("${mode}", ${JSON.stringify(source)})
+prefig.engine.build_from_string(
+    "${mode}",
+    ${JSON.stringify(source)},
+    publication_string=${JSON.stringify(publication)},
+)
         `);
         const [svg, annotations] = result;
         return { svg, annotations, messages: prefigBrowserApi.messages };

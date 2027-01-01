@@ -32,8 +32,13 @@ required for text metrics and braille.
 
 ### What either variant can use from the host
 
-Both of these are optional, and a host without them builds diagrams as before:
+These are optional, and a host without them builds diagrams as before:
 
+- **`addMacros(macros)`** receives the TeX in `<macros>`, from the publication file
+  (below) or the diagram's `<templates>`. It is called at most once in a build,
+  before the first `processMath` or `processBraille`, and the macros are for the
+  labels of that build only. The native variant does not call it: RaTeX has no
+  macros, so it logs a warning instead.
 - **`readFile(name)`** returns the file a diagram names in `<read filename>` or
   `<image source>`, as a string or a `Uint8Array`, or nothing if there is no such
   file. WebAssembly has no file system, so without it a table or a picture is
@@ -43,6 +48,14 @@ Both of these are optional, and a host without them builds diagrams as before:
   `"error"` or `"warning"`. PreFigure logs most problems and draws what it can, so
   `build_from_string` returns normally when, say, a file is missing. This is the
   only way to find out.
+
+### Publication files
+
+`build_from_string(format, source, publication)` takes the text of a publication
+file, the same `pf_publication.xml` that `prefig build` finds on disk, and applies
+its settings to the diagram. Leave it out, or pass an empty string, if there is
+none. Text that is not well-formed XML is an error. `<directories>` has no effect:
+`readFile` is always asked for the name in the source.
 
 ### Styling caveat
 
@@ -75,4 +88,5 @@ npm run typecheck   # tsc --noEmit
 (`../tests/examples`) through each built variant and checks the tactile-layout
 invariants; a variant whose pkg dir is absent is skipped. A cross-variant test
 confirms the two math backends genuinely differ. `tests/files.test.ts` covers
-`readFile` and `log`.
+`readFile` and `log`, and `tests/publication.test.ts` covers publication files and
+`addMacros`.

@@ -93,8 +93,11 @@ fn render(tex: &str) -> Result<String, String> {
 }
 
 impl MathLabels for RatexMathLabels {
-    fn add_macros(&mut self, _macros: &str) {
+    fn add_macros(&mut self, macros: &str) {
         // RaTeX has no \newcommand preamble hook; custom macros are unsupported.
+        if !macros.trim().is_empty() {
+            log::warn!("The RaTeX math engine does not support <macros>, so they are ignored");
+        }
     }
 
     fn register_math_label(&mut self, id: &str, text: &str) {

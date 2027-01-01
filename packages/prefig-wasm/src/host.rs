@@ -135,7 +135,11 @@ impl HostMathLabels {
 
 #[cfg(not(feature = "ratex"))]
 impl MathLabels for HostMathLabels {
-    fn add_macros(&mut self, _macros: &str) {}
+    /// From a publication file or `<templates>`, to the host's optional
+    /// `addMacros(macros)`. It comes once, before any label is rendered.
+    fn add_macros(&mut self, macros: &str) {
+        call_method("addMacros", &[JsValue::from_str(macros)]);
+    }
 
     fn register_math_label(&mut self, id: &str, text: &str) {
         self.registered.push((id.to_string(), text.to_string()));

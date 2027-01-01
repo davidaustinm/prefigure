@@ -100,6 +100,30 @@ pub fn build_source_with_files(
     )
 }
 
+/// Read a publication file from its text, for a caller with no file system to
+/// find one in. Returns the `<prefigure>` element, whose children set up every
+/// diagram, or None if the text is blank or has no such element. Mirrors
+/// parse.find_publication and how engine.build_from_string calls it.
+#[cfg(feature = "xml-parse")]
+pub fn parse_publication(text: &str) -> Result<Option<El>, String> {
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    // the parser strips namespaces
+    let tree = crate::xml::parse_str(text)
+        .map_err(|e| format!("PreFigure publication file is not well-formed XML: {e}"))?;
+    if tree.borrow().tag == "prefigure" {
+        return Ok(Some(tree));
+    }
+    let publication = crate::xml::find_descendants(&tree, "prefigure")
+        .into_iter()
+        .next();
+    if publication.is_none() {
+        log::warn!("Publication file should have a <prefigure> element");
+    }
+    Ok(publication)
+}
+
 /// Build from a file like the CLI does: writes output/<stem>.svg (and the
 /// annotations XML) next to the source. Mirrors engine.build: resolves a
 /// publication file (unless ignored) and honours suppress_caption. Returns the
@@ -197,13 +221,10 @@ fn resolve_publication(publication: Option<&str>, ignore_publication: bool) -> O
 #[cfg(all(feature = "xml-parse", not(target_arch = "wasm32")))]
 fn load_publication(path: &std::path::Path) -> Option<El> {
     let content = std::fs::read_to_string(path).ok()?;
-    let tree = crate::xml::parse_str(&content).ok()?;
-    if tree.borrow().tag == "prefigure" {
-        return Some(tree);
-    }
-    crate::xml::find_descendants(&tree, "prefigure")
-        .into_iter()
-        .next()
+    parse_publication(&content).unwrap_or_else(|e| {
+        log::error!("{e}");
+        None
+    })
 }
 
 /// Convert a built SVG to PDF via rsvg-convert. Mirrors engine.pdf.

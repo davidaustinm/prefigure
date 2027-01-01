@@ -14,6 +14,9 @@ export interface HostApi {
     processMath(expression: string): string;
     /** TeX `expression` translated to Braille (via MathML). */
     processBraille(expression: string): string;
+    /** Receives the TeX macros of the publication file or `<templates>`, before
+     * any label that may use them is rendered. A host without this has no macros. */
+    addMacros?(macros: string): void;
     /** The file a diagram names in `<read filename>` or `<image source>`, or
      * nothing if there is no such file. A host without data files can leave it out. */
     readFile?(name: string): string | Uint8Array | null | undefined;

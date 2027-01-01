@@ -4,7 +4,7 @@ import { Check2 } from "react-bootstrap-icons";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./font.css";
 import "./App.css";
-import { SourceEditor } from "./components/editor";
+import { EditorPanel } from "./components/editor-panel";
 import { diagcessVersion, Renderer } from "./components/renderer";
 import { prefigBrowserApi } from "./worker/compat-api";
 import { useStoreState, useStoreActions } from "./state";
@@ -104,10 +104,7 @@ function App() {
             <Container fluid className="full-container">
                 <Row className="full-container">
                     <Col className="editor-panel panel">
-                        <h2>Source Code</h2>
-                        <div className="editor-container">
-                            <SourceEditor />
-                        </div>
+                        <EditorPanel />
                     </Col>
                     <Col className="bg-light panel">
                         <h2>Rendered Content</h2>
