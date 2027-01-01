@@ -85,9 +85,9 @@ fn load_csv(element: &El, diagram: &mut Diagram, path: &str, name: &str) {
                 Value::Str(cell)
             } else {
                 // Python: float(cell), falling back to the string
-                match cell.parse::<f64>() {
-                    Ok(n) => Value::Num(n),
-                    Err(_) => Value::Str(cell),
+                match py_float(&cell) {
+                    Some(n) => Value::Num(n),
+                    None => Value::Str(cell),
                 }
             };
             columns.get_mut(header).expect("header column").push(value);
@@ -101,47 +101,77 @@ fn load_csv(element: &El, diagram: &mut Diagram, path: &str, name: &str) {
     diagram.ctx.enter_namespace(name, Value::Dict(table));
 }
 
+/// Python's float(): unlike Rust's parse, it allows space around the number, as
+/// in the second column of `1, 2`, and an underscore between two digits.
+fn py_float(cell: &str) -> Option<f64> {
+    let number = cell.trim();
+    if !number.contains('_') {
+        return number.parse().ok();
+    }
+    let chars: Vec<char> = number.chars().collect();
+    let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
+    let separates = |i: usize| i > 0 && digit(i - 1) && digit(i + 1);
+    if (0..chars.len()).any(|i| chars[i] == '_' && !separates(i)) {
+        return None;
+    }
+    number.replace('_', "").parse().ok()
+}
+
 /// Minimal CSV reader matching Python's csv.reader for the single-char
-/// delimiter / quotechar used here: fields may be wrapped in the quote char,
-/// inside which a doubled quote is a literal quote and the delimiter is data.
+/// delimiter / quotechar used here: a field may be wrapped in the quote char,
+/// inside which a doubled quote is a literal quote and the delimiter and line
+/// breaks are data. A quote char anywhere else, like the apostrophe in `it's`,
+/// is data too.
 fn parse_csv(content: &str, delimiter: char, quotechar: char) -> Vec<Vec<String>> {
     let mut rows = Vec::new();
     let mut field = String::new();
     let mut row: Vec<String> = Vec::new();
     let mut in_quotes = false;
+    // nothing of the current field has been read, not even an opening quote
+    let mut at_start = true;
+    // nothing of the current line has been read; a blank line is skipped, as
+    // Python's load_csv does
+    let mut line_is_blank = true;
     let mut chars = content.chars().peekable();
 
     while let Some(c) = chars.next() {
-        if in_quotes {
-            if c == quotechar {
-                if chars.peek() == Some(&quotechar) {
-                    field.push(quotechar);
-                    chars.next();
-                } else {
-                    in_quotes = false;
-                }
-            } else {
-                field.push(c);
+        if !in_quotes && (c == '\n' || c == '\r') {
+            if c == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
             }
-        } else if c == quotechar {
+            if !line_is_blank {
+                row.push(std::mem::take(&mut field));
+                rows.push(std::mem::take(&mut row));
+            }
+            at_start = true;
+            line_is_blank = true;
+            continue;
+        }
+        line_is_blank = false;
+        if in_quotes {
+            if c != quotechar {
+                field.push(c);
+            } else if chars.peek() == Some(&quotechar) {
+                field.push(quotechar);
+                chars.next();
+            } else {
+                in_quotes = false;
+            }
+        } else if c == quotechar && at_start {
             in_quotes = true;
+            at_start = false;
         } else if c == delimiter {
             row.push(std::mem::take(&mut field));
-        } else if c == '\n' {
-            row.push(std::mem::take(&mut field));
-            rows.push(std::mem::take(&mut row));
-        } else if c != '\r' {
+            at_start = true;
+        } else {
             field.push(c);
+            at_start = false;
         }
     }
-    // a trailing line with no newline
-    if !field.is_empty() || !row.is_empty() {
+    // a last line with no newline
+    if !line_is_blank {
         row.push(field);
         rows.push(row);
-    }
-    // drop a trailing empty row from a final newline
-    if rows.last().is_some_and(|r| r.len() == 1 && r[0].is_empty()) {
-        rows.pop();
     }
     rows
 }

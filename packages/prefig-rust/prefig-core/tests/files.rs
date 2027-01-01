@@ -67,6 +67,61 @@ fn a_table_comes_from_the_reader() {
     assert_eq!(asked, ["t.csv"]);
 }
 
+/// How Python's `csv` and `float` read a table: the same files and points as
+/// `test_a_table_is_read_as_csv_and_float_do` in `packages/tests/test_missing_files.py`.
+#[test]
+fn a_table_is_read_as_python_reads_it() {
+    let cases: [(&'static str, &[&str]); 12] = [
+        ("a,b\n1, 2\n 3 ,4\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b\n1_0,2\n", &["105.0,85.0"]),
+        ("a,b,s\n1,2,it's\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,x'\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,'x, y'\n3,4,x\n", &["15.0,85.0", "35.0,65.0"]),
+        (
+            "a,s,b\n1,'it''s,\n',2\n3,x,4\n",
+            &["15.0,85.0", "35.0,65.0"],
+        ),
+        (
+            "a,s,b\n1,'x'y,2\n3,'x'y'z',4\n",
+            &["15.0,85.0", "35.0,65.0"],
+        ),
+        ("a,b\r\n1,2\r\n3,4\r\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r1,2\r3,4", &["15.0,85.0", "35.0,65.0"]),
+        // blank lines are skipped, wherever they are
+        ("a,b\n1,2\n\n3,4\n", &["15.0,85.0", "35.0,65.0"]),
+        ("\na,b\n\n1,2\n3,4\n\n\n", &["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r\n1,2\r\n\r\n3,4\r\n", &["15.0,85.0", "35.0,65.0"]),
+    ];
+    for (csv, points) in cases {
+        let (svg, _) = build(READ, "pyodide", None, Some(csv.as_bytes()));
+        let drawn: Vec<String> = svg
+            .split("<circle")
+            .skip(1)
+            .map(|circle| {
+                let value = |name: &str| {
+                    let from = circle.find(name).unwrap() + name.len();
+                    circle[from..].split('"').next().unwrap().to_string()
+                };
+                format!("{},{}", value(" cx=\""), value(" cy=\""))
+            })
+            .collect();
+        assert_eq!(drawn, points, "{csv:?}");
+    }
+}
+
+/// A row with too few values, or a value that isn't a number, loses only its
+/// own point, as `test_a_row_without_a_number_loses_only_its_point` checks in
+/// Python.
+#[test]
+fn a_row_without_a_number_loses_only_its_point() {
+    for csv in ["a,b\n1,2\n2\n3,4\n", "a,b\n1,2\n2,NA\n3,4\n"] {
+        let body = format!("{READ}{AFTER}");
+        let (svg, _) = build(&body, "pyodide", None, Some(csv.as_bytes()));
+        assert_eq!(svg.matches("<circle").count(), 2, "{csv:?}");
+        assert!(svg.contains("after"), "{csv:?}");
+    }
+}
+
 #[test]
 fn a_missing_table_leaves_the_rest_of_the_diagram() {
     let body = format!("{READ}{AFTER}");

@@ -70,6 +70,49 @@ def test_a_table_is_read(tmp_path, caplog):
     assert drew_after(root)
 
 
+@pytest.mark.parametrize(
+    "csv, points",
+    [
+        ("a,b\n1, 2\n 3 ,4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\n1_0,2\n", ["105.0,85.0"]),
+        ("a,b,s\n1,2,it's\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,x'\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b,s\n1,2,'x, y'\n3,4,x\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,s,b\n1,'it''s,\n',2\n3,x,4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,s,b\n1,'x'y,2\n3,'x'y'z',4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r\n1,2\r\n3,4\r\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r1,2\r3,4", ["15.0,85.0", "35.0,65.0"]),
+        # blank lines are skipped, wherever they are
+        ("a,b\n1,2\n\n3,4\n", ["15.0,85.0", "35.0,65.0"]),
+        ("\na,b\n\n1,2\n3,4\n\n\n", ["15.0,85.0", "35.0,65.0"]),
+        ("a,b\r\n1,2\r\n\r\n3,4\r\n", ["15.0,85.0", "35.0,65.0"]),
+    ],
+)
+def test_a_table_is_read_as_csv_and_float_do(csv, points, tmp_path, caplog):
+    """The Rust port has its own csv reader, tested with these same files."""
+    (tmp_path / "t.csv").write_bytes(csv.encode())
+    root, errors = build(READ + SCATTER, caplog)
+    assert errors == []
+    circles = [el for el in root.iter() if ET.QName(el).localname == "circle"]
+    assert [f"{el.get('cx')},{el.get('cy')}" for el in circles] == points
+
+
+@pytest.mark.parametrize("csv", [
+    "a,b\n1,2\n2\n3,4\n",       # a row with too few values
+    "a,b\n1,2\n2,NA\n3,4\n",    # a value that isn't a number
+])
+def test_a_row_without_a_number_loses_only_its_point(csv, tmp_path, caplog):
+    """The column keeps its other numbers, so only that row's point is lost,
+    as in the Rust port."""
+    (tmp_path / "t.csv").write_bytes(csv.encode())
+    root, errors = build(READ + SCATTER, caplog)
+    circles = [el for el in root.iter() if ET.QName(el).localname == "circle"]
+    assert [f"{el.get('cx')},{el.get('cy')}" for el in circles] == [
+        "15.0,85.0", "35.0,65.0"]
+    assert errors == ["Error in <point> defining p=point"]
+    assert drew_after(root)
+
+
 def test_a_missing_table_leaves_the_rest_of_the_diagram(caplog):
     root, errors = build(READ + SCATTER, caplog)
     assert errors == [

@@ -34,7 +34,10 @@ pub fn point(element: &El, diagram: &mut Diagram, parent: &El, outline_group: Op
             diagram.transform(p)
         }
         _ => {
-            log::error!("Error in <point> defining p={p_attr:?}");
+            log::error!(
+                "Error in <point> defining p={}",
+                p_attr.as_deref().unwrap_or("None")
+            );
             return;
         }
     };

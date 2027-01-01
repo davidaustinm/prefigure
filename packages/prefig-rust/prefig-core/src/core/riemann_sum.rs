@@ -56,7 +56,10 @@ pub fn riemann_sum(element: &El, diagram: &mut Diagram, parent: &El, outline_gro
             };
             let n_attr = element.borrow().get("N");
             let Some(n) = n_attr.as_deref().and_then(|a| a.parse::<usize>().ok()) else {
-                log::error!("Error in <riemann-sum> setting N={n_attr:?}");
+                log::error!(
+                    "Error in <riemann-sum> setting N={}",
+                    n_attr.as_deref().unwrap_or("None")
+                );
                 return;
             };
             linspace(domain[0], domain[1], n)

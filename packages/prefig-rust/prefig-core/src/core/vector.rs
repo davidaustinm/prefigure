@@ -14,7 +14,10 @@ pub fn vector(element: &El, diagram: &mut Diagram, parent: &El, outline_group: O
         .and_then(|a| diagram.ctx.valid_eval(a).ok())
         .and_then(|v| v.as_vec_f64().ok())
     else {
-        log::error!("Error parsing vector attribute @v={v_attr:?}");
+        log::error!(
+            "Error parsing vector attribute @v={}",
+            v_attr.as_deref().unwrap_or("None")
+        );
         return;
     };
 
