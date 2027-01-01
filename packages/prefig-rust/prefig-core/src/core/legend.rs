@@ -105,12 +105,10 @@ pub fn legend(element: &El, diagram: &mut Diagram, parent: &El, _outline_group: 
             let fill = key_src.borrow().get_or("fill", "none");
             let has_fill_pattern = key_src.borrow().get("fill-pattern").is_some();
             if fill == "none" && !has_fill_pattern {
+                // the key is drawn in SVG directly, so it takes the SVG
+                // versions of the curve's attributes
                 let key_el = xml::new_element("line");
-                for attr in ["stroke", "stroke-opacity", "opacity", "thickness", "dash"] {
-                    if let Some(val) = key_src.borrow().get(attr) {
-                        key_el.borrow_mut().set(attr, &val);
-                    }
-                }
+                util::add_attr(&key_el, util::get_1d_attr(&key_src, &mut diagram.ctx));
                 key_width = key_width.max(line_width);
                 key_el
             } else {

@@ -95,10 +95,10 @@ class Legend:
             else:
                 fill =  key.get('fill', 'none')
                 if fill == 'none' and key.get('fill-pattern', None) is None:
+                    # the key is drawn in SVG directly, so it takes the
+                    # SVG versions of the curve's attributes
                     key_el = ET.Element('line')
-                    for attr in util.one_d_attr:
-                        if key.get(attr, None) is not None:
-                            key_el.set(attr, key.get(attr))
+                    util.add_attr(key_el, util.get_1d_attr(key))
                     key_width = max(key_width, self.line_width)
                     key = key_el
                 else:
