@@ -524,10 +524,25 @@ pub fn examples() -> Result<(), String> {
 
 /// `prefig validate`: validate a source file against the RelaxNG schema. There
 /// is no mature pure-Rust RelaxNG validator, so this shells out to `xmllint` or
-/// `jing` if one is available, using the bundled schema.
+/// `jing` if one is available, using the bundled schema. A file whose root is
+/// a `<prefigure>` element holding no diagram is a publication file, and is
+/// validated against the publication schema; PreTeXt wraps a diagram in a
+/// `<prefigure>` element too, so the root alone doesn't decide it.
 #[cfg(all(feature = "xml-parse", not(target_arch = "wasm32")))]
 pub fn validate_source(xml_file: &str) -> Result<(), String> {
-    let schema = resources()?.join("schema").join("pf_schema.rng");
+    let content =
+        std::fs::read_to_string(xml_file).map_err(|e| format!("Could not load {xml_file}: {e}"))?;
+    // the parser strips namespaces
+    let root =
+        crate::xml::parse_str(&content).map_err(|e| format!("Could not load {xml_file}: {e}"))?;
+    let publication = root.borrow().tag == "prefigure"
+        && crate::xml::find_descendants(&root, "diagram").is_empty();
+    let schema_name = if publication {
+        "pf_publication.rng"
+    } else {
+        "pf_schema.rng"
+    };
+    let schema = resources()?.join("schema").join(schema_name);
     if !schema.exists() {
         return Err(format!(
             "PreFigure schema not found at {}",
