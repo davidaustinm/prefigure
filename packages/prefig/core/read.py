@@ -54,21 +54,34 @@ def load_csv(element, diagram, filename, name):
     reader = csv.reader(io.StringIO(contents, newline=''),
                         delimiter=delimiter,
                         quotechar=quotechar)
-    headers = next(reader)
-    for row in reader:
+    # a blank line gives an empty row, which we skip
+    rows = [row for row in reader if len(row) > 0]
+    if len(rows) == 0:
+        return
+    headers = rows[0]
+    for row in rows[1:]:
         for i, header in enumerate(headers):
             header_list = csv_data.get(header, [])
+            # a row with too few values is missing the rest
+            cell = row[i] if i < len(row) else ''
             if header not in str_cols:
                 try:
-                    header_list.append(float(row[i]))
+                    header_list.append(float(cell))
                 except:
-                    header_list.append(row[i])
+                    header_list.append(cell)
             else:
-                header_list.append(row[i])
+                header_list.append(cell)
             csv_data[header] = header_list
 
     for header in headers:
-        csv_data[header] = np.array(csv_data[header])
+        values = csv_data.get(header, [])
+        # a column of numbers with some text, such as NA, keeps its numbers
+        # as numbers, so only the rows with text are lost
+        numbers = [isinstance(v, float) for v in values]
+        if any(numbers) and not all(numbers):
+            csv_data[header] = np.array(values, dtype=object)
+        else:
+            csv_data[header] = np.array(values)
 
     un.enter_namespace(name, csv_data)
     

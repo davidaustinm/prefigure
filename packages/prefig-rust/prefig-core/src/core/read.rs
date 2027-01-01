@@ -129,9 +129,25 @@ fn parse_csv(content: &str, delimiter: char, quotechar: char) -> Vec<Vec<String>
     let mut in_quotes = false;
     // nothing of the current field has been read, not even an opening quote
     let mut at_start = true;
+    // nothing of the current line has been read; a blank line is skipped, as
+    // Python's load_csv does
+    let mut line_is_blank = true;
     let mut chars = content.chars().peekable();
 
     while let Some(c) = chars.next() {
+        if !in_quotes && (c == '\n' || c == '\r') {
+            if c == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            if !line_is_blank {
+                row.push(std::mem::take(&mut field));
+                rows.push(std::mem::take(&mut row));
+            }
+            at_start = true;
+            line_is_blank = true;
+            continue;
+        }
+        line_is_blank = false;
         if in_quotes {
             if c != quotechar {
                 field.push(c);
@@ -147,26 +163,15 @@ fn parse_csv(content: &str, delimiter: char, quotechar: char) -> Vec<Vec<String>
         } else if c == delimiter {
             row.push(std::mem::take(&mut field));
             at_start = true;
-        } else if c == '\n' || c == '\r' {
-            if c == '\r' && chars.peek() == Some(&'\n') {
-                chars.next();
-            }
-            row.push(std::mem::take(&mut field));
-            rows.push(std::mem::take(&mut row));
-            at_start = true;
         } else {
             field.push(c);
             at_start = false;
         }
     }
-    // a trailing line with no newline
-    if !field.is_empty() || !row.is_empty() {
+    // a last line with no newline
+    if !line_is_blank {
         row.push(field);
         rows.push(row);
-    }
-    // drop a trailing empty row from a final newline
-    if rows.last().is_some_and(|r| r.len() == 1 && r[0].is_empty()) {
-        rows.pop();
     }
     rows
 }
