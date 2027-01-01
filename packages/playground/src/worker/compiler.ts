@@ -96,7 +96,7 @@ export class PreFigureCompiler {
                 // future.
                 const PREFIG_PATH =
                     ((this.pyodide as any)._api.config.indexURL as string) +
-                    "prefig-0.8.2-py3-none-any.whl";
+                    "prefig-0.8.3-py3-none-any.whl";
                 const SEGNO_PATH =
                     ((this.pyodide as any)._api.config.indexURL as string) +
                     "segno-1.6.6-py3-none-any.whl";
