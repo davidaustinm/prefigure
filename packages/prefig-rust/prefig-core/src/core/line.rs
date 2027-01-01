@@ -528,6 +528,8 @@ fn finish_outline(element: &El, diagram: &mut Diagram, parent: &El, id: Option<S
 fn add_label(element: &El, diagram: &mut Diagram, parent: &El) {
     let el = xml::deep_copy(element);
     el.borrow_mut().tag = "label".to_string();
+    // the copy keeps the element's id, which the label mustn't repeat
+    el.borrow_mut().pop_attr("id");
 
     let Some((mut q1, mut q2)) = diagram.retrieve_line_endpoints(element) else {
         return;

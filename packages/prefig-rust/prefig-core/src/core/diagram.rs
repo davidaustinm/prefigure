@@ -47,6 +47,8 @@ pub struct Diagram {
     id_prefix: String,
     id_suffix: Vec<String>,
     ids: HashMap<String, i64>,
+    /// How many times each default id has been given out; see `default_id`.
+    default_id_counts: HashMap<String, usize>,
 
     ctm_stack: Vec<(CTM, [f64; 4])>,
     scale_stack: Vec<[AxisScale; 2]>,
@@ -211,6 +213,7 @@ impl Diagram {
             id_prefix,
             id_suffix: vec![String::new()],
             ids: HashMap::new(),
+            default_id_counts: HashMap::new(),
             ctm_stack: Vec::new(),
             scale_stack: Vec::new(),
             margins: [0.0; 4],
@@ -442,6 +445,31 @@ impl Diagram {
     pub fn add_id(&mut self, element: &El, id: Option<&str>) {
         let result = self.find_id(element, id);
         element.borrow_mut().set("id", &result);
+    }
+
+    /// The id of an element that is named by what it is, such as the axes,
+    /// when the author gives no @at. The first keeps the name so that
+    /// annotations can refer to it, and later ones are numbered from 2, so no
+    /// id is repeated. Port of `Diagram.default_id`.
+    pub fn default_id(&mut self, name: &str) -> String {
+        let count = self
+            .default_id_counts
+            .entry(name.to_string())
+            .and_modify(|c| *c += 1)
+            .or_insert(1);
+        let id = if *count == 1 {
+            name.to_string()
+        } else {
+            format!("{name}-{count}")
+        };
+        // as find_id does for a given id: the repeat suffix, then the prefix
+        let suffix = self.id_suffix.concat();
+        let id = if !suffix.is_empty() && id.ends_with(&suffix) {
+            id
+        } else {
+            format!("{id}{suffix}")
+        };
+        self.prepend_id_prefix(&id)
     }
 
     pub fn find_id(&mut self, element: &El, id: Option<&str>) -> String {

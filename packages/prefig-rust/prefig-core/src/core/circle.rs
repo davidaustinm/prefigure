@@ -475,6 +475,8 @@ fn angle_add_label(element: &El, diagram: &mut Diagram, parent: &El) {
     use crate::core::label;
     let el = xml::deep_copy(element);
     el.borrow_mut().tag = "label".to_string();
+    // the copy keeps the element's id, which the label mustn't repeat
+    el.borrow_mut().pop_attr("id");
     let alignment = element.borrow().get_or("alignment", "");
     el.borrow_mut().set("alignment", &alignment);
     let location = element.borrow().get_or("label-location", "(0,0)");
