@@ -1,0 +1,24 @@
+<diagram dimensions="(300,200)" margins="5">
+  <!-- How an element combines with a publication default that applies a
+       style: an element's own attributes and styles come first, then the
+       default's own attributes, then the attributes of its styles. -->
+  <definition>f(x)=x^2/4</definition>
+  <definition>g(x)=x^2/4+0.75</definition>
+  <definition>h(x)=x^2/4+1.5</definition>
+  <coordinates bbox="(-3,0,3,4)">
+    <!-- red and dashed, from the default's style -->
+    <graph function="f"/>
+    <!-- blue, since an explicit attribute comes first, and dashed -->
+    <graph function="g" stroke="blue"/>
+    <!-- purple and thick from its own style, and dashed -->
+    <graph function="h" apply-styles="thick"/>
+    <!-- green from the default, dashed from the default's style -->
+    <circle center="(2,1)" radius="0.5"/>
+    <!-- orange and thick, from a style defined after the default -->
+    <line p1="(-3,0.4)" p2="(-1.5,0.4)"/>
+    <!-- blue text, from the label default's style, for a label and for
+         the label of a point -->
+    <label anchor="(0,3.6)">Defaults</label>
+    <point p="(-2,3)" alignment="e">P</point>
+  </coordinates>
+</diagram>

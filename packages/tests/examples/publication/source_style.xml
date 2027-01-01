@@ -1,0 +1,10 @@
+<diagram dimensions="(300,200)" margins="5">
+  <!-- A style defined in the source takes precedence over the
+       publication file's style of the same name, including where a
+       publication default applies it: this graph is teal and dotted. -->
+  <define-style name="dashed" dash="2 2" stroke="teal"/>
+  <definition>f(x)=sin(x)+2</definition>
+  <coordinates bbox="(-4,0,4,4)">
+    <graph function="f"/>
+  </coordinates>
+</diagram>

@@ -332,6 +332,15 @@ impl Diagram {
             }
         }
 
+        // a default may apply styles, as any element may. Now that every style
+        // is defined, we replace @apply-styles in each default with the
+        // attributes it supplies, so a default only ever holds plain
+        // attributes. The default's own attributes take precedence.
+        let defaults: Vec<El> = diagram.defaults.values().cloned().collect();
+        for default in &defaults {
+            diagram.apply_styles(default);
+        }
+
         let author_annotations = xml::find_descendants(&diagram_element, "annotations");
         diagram.author_annotations_present = !author_annotations.is_empty();
         if let Some(annotations) = author_annotations.first() {

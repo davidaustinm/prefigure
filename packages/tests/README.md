@@ -29,6 +29,8 @@ tests/
     uses_external_data/    # load CSV/images via <read>/<image> (3)
                            # (data categories carry a pf_publication.xml with
                            #  <directories data="data"/>, like a CLI project)
+    publication/           # palettes, styles, defaults and macros from its
+                           #  pf_publication.xml (3)
   snapshots/              # ── reference snapshots ── mirror the input tree by name
     examples/<category>/          snapshots for everything that builds (+ annotation .xml)
     manifest.json                 what built vs skipped, per category
@@ -152,6 +154,9 @@ cat tmp_test_outputs/report/comment.md
 - Categories: `hand_crafted` (bundled with the package), `extracted_from_docs`
   (everything vendored from the PreFigure Guide — its polished examples plus
   every code listing in its text), `uses_external_data` (load CSV/images via
-  `<read>`/`<image>`; `<histogram>`/delta-forced ODEs). Same-named files across
+  `<read>`/`<image>`; `<histogram>`/delta-forced ODEs), `publication` (what a
+  publication file supplies: palettes, styles, defaults that apply styles, and
+  macros; both engines build each category with its `pf_publication.xml`).
+  Same-named files across
   categories (e.g. `tangent.xml`) are intentionally different variants, not
   duplicates.

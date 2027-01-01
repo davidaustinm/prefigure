@@ -195,6 +195,14 @@
     "read_scatter"
    ],
    "skipped": []
+  },
+  "publication": {
+   "built": [
+    "default_styles",
+    "palette_and_macros",
+    "source_style"
+   ],
+   "skipped": []
   }
  }
 }
